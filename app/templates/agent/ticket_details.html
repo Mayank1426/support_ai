@@ -210,33 +210,16 @@
                 <div class="metric-box" style="background: #ffffff;">
                   <div class="flex-between mb-1">
                     <span class="metric-box-label" style="margin: 0;">AI Suggested Response</span>
-                    {% if ticket.is_premium and ticket.ai_suggested_reply %}
+                    {% if ticket.is_premium %}
                       <span class="badge badge-premium">Hidden from Premium customer until approved</span>
-                    {% elif ticket.similarity_score < 0.35 %}
-                      <span class="badge badge-warning" style="background: #fef3c7; color: #92400e;">Escalated: Score below 0.35 threshold</span>
                     {% endif %}
                   </div>
-                  {% if ticket.ai_suggested_reply %}
-                    <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-heading);">
-                      {{ ticket.ai_suggested_reply }}
-                    </p>
-                    <div class="flex-wrap">
-                      <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
-                        <i class="fa-solid fa-copy"></i> Load into Reply Editor
-                      </button>
-                    </div>
-                  {% else %}
-                    <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-muted); font-style: italic;">
-                      No automated AI response was generated (retrieval similarity score {{ '%.2f' | format(ticket.similarity_score or 0) }} is below the 0.35 quality threshold).
-                    </p>
-                    {% if ticket.kb_chunk %}
-                      <div class="flex-wrap">
-                        <button type="button" class="btn btn-outline-primary btn-sm" id="copyKbChunkToEditorBtn">
-                          <i class="fa-solid fa-book-open"></i> Load KB Reference Text into Editor
-                        </button>
-                      </div>
-                    {% endif %}
-                  {% endif %}
+                  <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-heading); white-space: pre-wrap;">{{ ticket.ai_suggested_reply or ticket.kb_chunk or 'No AI suggestion available for this inquiry.' }}</p>
+                  <div class="flex-wrap">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn" onclick="const p=document.getElementById('suggestedResponsePreview'),k=document.querySelector('.rag-chunk-text'),t=document.getElementById('agentReplyEditor');if(t){t.value=(p&&p.innerText.trim())||(k&&k.innerText.trim())||'';t.focus();t.scrollIntoView({behavior:'smooth',block:'center'});}">
+                      <i class="fa-solid fa-copy"></i> Load into Reply Editor
+                    </button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -254,7 +237,7 @@
 
                   <div class="form-group">
                     <label for="agentReplyEditor" class="form-label">Response to Customer <span class="required">*</span></label>
-                    <textarea id="agentReplyEditor" name="reply_body" class="form-control" style="min-height: 150px;" required>{{ ticket.ai_suggested_reply if ticket.is_premium else '' }}</textarea>
+                    <textarea id="agentReplyEditor" name="reply_body" class="form-control" style="min-height: 150px;" required>{{ ticket.ai_suggested_reply or (ticket.kb_chunk if ticket.is_premium else '') }}</textarea>
                     <div class="form-error" id="agentReplyError">Please write or load a response before sending.</div>
                   </div>
 

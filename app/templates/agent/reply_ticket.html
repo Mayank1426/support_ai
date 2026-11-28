@@ -63,15 +63,9 @@
                 <div class="form-group">
                   <div class="flex-between mb-1">
                     <label for="agentReplyEditor" class="form-label" style="margin-bottom: 0;">Reply Message <span class="required">*</span></label>
-                    {% if ticket.ai_suggested_reply %}
-                      <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Insert AI Suggestion
-                      </button>
-                    {% elif ticket.kb_chunk %}
-                      <button type="button" class="btn btn-outline-primary btn-sm" id="copyKbChunkToEditorBtn">
-                        <i class="fa-solid fa-book-open"></i> Insert KB Reference Text
-                      </button>
-                    {% endif %}
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn" onclick="const p=document.getElementById('suggestedResponsePreview'),k=document.querySelector('.rag-chunk-text'),t=document.getElementById('agentReplyEditor');if(t){t.value=(p&&p.innerText.trim())||(k&&k.innerText.trim())||'';t.focus();t.scrollIntoView({behavior:'smooth',block:'center'});}">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i> Insert AI Suggestion
+                    </button>
                   </div>
                   <textarea id="agentReplyEditor" name="reply_body" class="form-control" style="min-height: 200px;" placeholder="Type a clear, helpful response for the customer..." required></textarea>
                   <div class="form-error" id="agentReplyError">Reply message cannot be empty.</div>
@@ -104,19 +98,8 @@
               </div>
 
               <div class="metric-box" style="background: #ffffff;">
-                <div class="flex-between mb-1">
-                  <div class="metric-box-label" style="margin: 0;">Suggested Draft</div>
-                  {% if ticket.similarity_score < 0.35 %}
-                    <span class="badge badge-warning" style="background: #fef3c7; color: #92400e; font-size: 0.75rem;">Score below 0.35</span>
-                  {% endif %}
-                </div>
-                {% if ticket.ai_suggested_reply %}
-                  <p id="suggestedResponsePreview" class="text-sm mb-0">{{ ticket.ai_suggested_reply }}</p>
-                {% else %}
-                  <p id="suggestedResponsePreview" class="text-sm mb-0" style="color: var(--text-muted); font-style: italic;">
-                    No draft generated (similarity {{ '%.2f' | format(ticket.similarity_score or 0) }} &lt; 0.35 threshold).
-                  </p>
-                {% endif %}
+                <div class="metric-box-label">Suggested Draft</div>
+                <p id="suggestedResponsePreview" class="text-sm mb-0" style="white-space: pre-wrap;">{{ ticket.ai_suggested_reply or ticket.kb_chunk or 'No AI suggestion available for this inquiry.' }}</p>
               </div>
             </div>
           </aside>
