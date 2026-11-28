@@ -210,18 +210,33 @@
                 <div class="metric-box" style="background: #ffffff;">
                   <div class="flex-between mb-1">
                     <span class="metric-box-label" style="margin: 0;">AI Suggested Response</span>
-                    {% if ticket.is_premium %}
+                    {% if ticket.is_premium and ticket.ai_suggested_reply %}
                       <span class="badge badge-premium">Hidden from Premium customer until approved</span>
+                    {% elif ticket.similarity_score < 0.35 %}
+                      <span class="badge badge-warning" style="background: #fef3c7; color: #92400e;">Escalated: Score below 0.35 threshold</span>
                     {% endif %}
                   </div>
-                  <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-heading);">
-                    {{ ticket.ai_suggested_reply }}
-                  </p>
-                  <div class="flex-wrap">
-                    <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
-                      <i class="fa-solid fa-copy"></i> Load into Reply Editor
-                    </button>
-                  </div>
+                  {% if ticket.ai_suggested_reply %}
+                    <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-heading);">
+                      {{ ticket.ai_suggested_reply }}
+                    </p>
+                    <div class="flex-wrap">
+                      <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
+                        <i class="fa-solid fa-copy"></i> Load into Reply Editor
+                      </button>
+                    </div>
+                  {% else %}
+                    <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-muted); font-style: italic;">
+                      No automated AI response was generated (retrieval similarity score {{ '%.2f' | format(ticket.similarity_score or 0) }} is below the 0.35 quality threshold).
+                    </p>
+                    {% if ticket.kb_chunk %}
+                      <div class="flex-wrap">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="copyKbChunkToEditorBtn">
+                          <i class="fa-solid fa-book-open"></i> Load KB Reference Text into Editor
+                        </button>
+                      </div>
+                    {% endif %}
+                  {% endif %}
                 </div>
               </div>
             </section>

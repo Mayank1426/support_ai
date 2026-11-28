@@ -60,14 +60,38 @@
 
   function initAgentReplyWorkspace() {
     const copyBtn = document.getElementById('copySuggestionToEditorBtn');
+    const copyKbBtn = document.getElementById('copyKbChunkToEditorBtn');
     const previewEl = document.getElementById('suggestedResponsePreview');
     const editorEl = document.getElementById('agentReplyEditor');
+    const kbChunkEl = document.querySelector('.rag-chunk-text');
 
     if (copyBtn && previewEl && editorEl) {
       copyBtn.addEventListener('click', function () {
-        editorEl.value = previewEl.textContent.trim();
+        const text = previewEl.textContent.trim();
+        if (!text || text.startsWith('No automated AI') || text.startsWith('No draft generated')) {
+          if (window.SupportDeskUI && window.SupportDeskUI.showToast) {
+            window.SupportDeskUI.showToast('No AI suggestion available for this ticket.', 'warning');
+          }
+          return;
+        }
+        editorEl.value = text;
         editorEl.focus();
-        window.SupportDeskUI.showToast('Suggested response loaded into editor.', 'info');
+        if (window.SupportDeskUI && window.SupportDeskUI.showToast) {
+          window.SupportDeskUI.showToast('Suggested response loaded into editor.', 'info');
+        }
+      });
+    }
+
+    if (copyKbBtn && kbChunkEl && editorEl) {
+      copyKbBtn.addEventListener('click', function () {
+        const kbText = kbChunkEl.textContent.trim();
+        if (kbText) {
+          editorEl.value = "Hello,\n\nBased on our knowledge base documentation, here is the relevant guidance:\n\n" + kbText + "\n\nPlease let us know if you have further questions.\n\nBest regards,\nSupport Team";
+          editorEl.focus();
+          if (window.SupportDeskUI && window.SupportDeskUI.showToast) {
+            window.SupportDeskUI.showToast('KB reference text loaded into editor.', 'info');
+          }
+        }
       });
     }
 
