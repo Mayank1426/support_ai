@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reply to Ticket #{{ ticket.id }} – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'agent' %}
+  {% set active_page = 'reply_ticket' %}
+  {% set page_title = 'Reply Composer' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <div class="flex-wrap mb-1" style="align-items: center;">
+              <a href="{{ url_for('agent_dashboard') }}" class="text-sm fw-600"><i class="fa-solid fa-arrow-left"></i> Back to Queue</a>
+              <span class="text-muted">&bull;</span>
+              <span class="ticket-id-link">#{{ ticket.ticket_number }}</span>
+            </div>
+            <h1>Reply to {{ ticket.customer_name }}</h1>
+            <p>{{ ticket.subject }}</p>
+          </div>
+          <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.id) }}" class="btn btn-outline">
+            <i class="fa-solid fa-magnifying-glass-chart"></i> Full Ticket Inspector
+          </a>
+        </div>
+
+        <div class="agent-workspace-grid">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-reply"></i> Compose Response</h2>
+              {% if ticket.is_premium %}
+                <span class="badge badge-premium">Premium Customer</span>
+              {% endif %}
+            </div>
+            <div class="card-body">
+              <div class="alert alert-info">
+                <i class="fa-regular fa-message"></i>
+                <div class="text-sm">
+                  <strong>Customer Message:</strong> {{ ticket.description }}
+                </div>
+              </div>
+
+              <!-- Backend Note: Connect POST action to Flask agent reply endpoint -->
+              <form id="agentReplyForm" action="{{ url_for('reply_ticket', ticket_id=ticket.id) }}" method="POST" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" id="agentActionInput" name="action" value="send_reply">
+
+                <div class="form-group">
+                  <div class="flex-between mb-1">
+                    <label for="agentReplyEditor" class="form-label" style="margin-bottom: 0;">Reply Message <span class="required">*</span></label>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i> Insert AI Suggestion
+                    </button>
+                  </div>
+                  <textarea id="agentReplyEditor" name="reply_body" class="form-control" style="min-height: 200px;" placeholder="Type a clear, helpful response for the customer..." required></textarea>
+                  <div class="form-error" id="agentReplyError">Reply message cannot be empty.</div>
+                </div>
+
+                <div class="flex-between flex-wrap">
+                  <select name="new_status" class="form-select" style="width: auto;">
+                    <option value="In Progress">Status: In Progress</option>
+                    <option value="Resolved">Status: Resolved</option>
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-lg" data-agent-action="send_reply">
+                    <i class="fa-solid fa-paper-plane"></i> Send Response
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <aside class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-book-open"></i> AI Reference</h2>
+            </div>
+            <div class="card-body">
+              <div class="rag-chunk-card">
+                <div class="rag-chunk-header">
+                  <span class="fw-700 text-sm">{{ ticket.kb_article_id }}</span>
+                  <span class="badge badge-indigo">Score: {{ '%.2f' | format(ticket.similarity_score) }}</span>
+                </div>
+                <p class="rag-chunk-text">{{ ticket.kb_chunk }}</p>
+              </div>
+
+              <div class="metric-box" style="background: #ffffff;">
+                <div class="metric-box-label">Suggested Draft</div>
+                <p id="suggestedResponsePreview" class="text-sm mb-0">{{ ticket.ai_suggested_reply }}</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
+</body>
+</html>

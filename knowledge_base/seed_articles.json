@@ -1,0 +1,92 @@
+[
+  {
+    "article_id": "KB-101",
+    "title": "Resolving Post-Update Mobile and Desktop App Crashes",
+    "category": "Technical",
+    "content": "If the SupportDesk mobile or desktop app crashes immediately upon startup after installing an update, local corrupted cache files are typically the cause.\n\nResolution Steps:\n1. On Mobile: Navigate to Settings > Applications > SupportDesk > Storage and tap 'Clear Cache'. Do not tap 'Clear Data' unless cache clearing fails.\n2. On Desktop: Close the app, navigate to %APPDATA%/SupportDesk/cache (Windows) or ~/Library/Caches/SupportDesk (macOS), and delete the contents.\n3. Ensure you are running version 3.2.1 or newer. If issues persist, reinstall the application from the official portal."
+  },
+  {
+    "article_id": "KB-102",
+    "title": "Webhook HMAC-SHA256 Signature Verification",
+    "category": "Technical",
+    "content": "SupportDesk AI sends signed webhook events with the X-SupportDesk-Signature header for security.\n\nVerification Instructions:\n1. Compute the HMAC-SHA256 digest using your workspace Webhook Signing Secret as the key.\n2. Compute the hash over the raw unparsed UTF-8 request payload bytes. Do NOT use re-serialized or formatted JSON strings.\n3. Compare the computed hex digest with the signature in the header using a constant-time comparison function like hmac.compare_digest to prevent timing attacks.\n4. Webhook deliveries timestamped older than 5 minutes should be rejected to protect against replay attacks."
+  },
+  {
+    "article_id": "KB-103",
+    "title": "API Rate Limiting and 429 Status Code Handling",
+    "category": "Technical",
+    "content": "The SupportDesk REST API enforces tier-based rate limits to ensure platform stability.\n\nRate Limits:\n- Normal Tier: 60 requests per minute per API token.\n- Premium Tier: 300 requests per minute per API token.\n\nWhen a rate limit is exceeded, the server responds with HTTP 429 Too Many Requests along with a Retry-After response header indicating the number of seconds to wait. Clients must implement exponential backoff with jitter when encountering 429 responses."
+  },
+  {
+    "article_id": "KB-104",
+    "title": "Resolving Local Cache and Session Storage Errors",
+    "category": "Technical",
+    "content": "Browser session storage corruption can cause authentication loops or blank dashboard views.\n\nTroubleshooting:\n1. Open your browser Developer Tools (F12) and navigate to the Application/Storage tab.\n2. Clear Session Storage, Local Storage, and Cookies associated with the supportdesk.ai domain.\n3. Hard reload the page using Ctrl+F5 (Windows) or Cmd+Shift+R (macOS).\n4. Disable third-party browser extensions that block cookies or script execution."
+  },
+  {
+    "article_id": "KB-201",
+    "title": "Standard Monthly and Annual Billing Cycles",
+    "category": "Billing",
+    "content": "SupportDesk AI billing invoices are generated automatically at the start of each billing period.\n\nKey Billing Information:\n1. Monthly subscriptions renew on the 1st day of each calendar month. Invoices are emailed directly to the primary billing contact.\n2. Annual subscriptions renew automatically on the anniversary date of signup. A reminder notification is dispatched 14 days prior to annual renewal.\n3. All receipts and GST/VAT compliant invoices can be downloaded directly from the billing section in your Account Settings."
+  },
+  {
+    "article_id": "KB-202",
+    "title": "Handling Duplicate Renewal Authorizations and Refund Policy",
+    "category": "Billing",
+    "content": "Duplicate charges on credit card statements during subscription renewals are often temporary authorization holds.\n\nResolution Guidelines:\n1. Pending authorization holds typically reverse automatically within 3 to 5 business days without requiring manual intervention.\n2. If two settled transactions appear on your statement for the same renewal cycle, contact our billing desk with transaction IDs. We will immediately process a full refund for the duplicate charge.\n3. Refunds for settled duplicate transactions take 5 to 7 business days to reflect on the customer's credit card statement."
+  },
+  {
+    "article_id": "KB-203",
+    "title": "Splitting Enterprise Invoices Across Regional Billing Entities",
+    "category": "Billing",
+    "content": "Enterprise customers with multiple subsidiaries or regional cost centers can request invoice splits.\n\nRequirements for Split Invoicing:\n1. Submit a billing ticket specifying the percentage allocation (e.g. 60/40) for each legal entity.\n2. Provide the registered business name, tax identification/GST number, and billing email for each entity.\n3. Split invoicing takes effect on the subsequent billing cycle once verified by our finance department."
+  },
+  {
+    "article_id": "KB-204",
+    "title": "Updating Credit Card and Payment Methods",
+    "category": "Billing",
+    "content": "To update expired or changing payment methods:\n1. Navigate to Customer Portal > Account Settings > Payment Methods.\n2. Click 'Add New Card' and enter the cardholder name, card number, expiry, and CVV.\n3. Set the new card as Default Payment Method.\n4. Unpaid invoices will automatically be retried against the new primary payment method within 24 hours."
+  },
+  {
+    "article_id": "KB-301",
+    "title": "Troubleshooting SAML SSO Redirect Loops and Clock Drift",
+    "category": "Account",
+    "content": "SAML 2.0 Single Sign-On redirect loops typically occur due to assertion URL mismatches or server clock drift.\n\nTroubleshooting Checklist:\n1. Ensure the Assertion Consumer Service (ACS) URL in your Identity Provider (Okta, Azure AD, Google Workspace) exactly matches https://app.supportdesk.ai/sso/acs.\n2. Verify system clock synchronization. If clock drift between your IdP and our servers exceeds 5 minutes, SAML assertions are rejected for security.\n3. Ensure your IdP sends the NameID attribute containing the user's primary corporate email address in emailAddress format."
+  },
+  {
+    "article_id": "KB-302",
+    "title": "Updating Account Recovery Email and Contact Information",
+    "category": "Account",
+    "content": "Keeping your recovery email up-to-date ensures you never lose access to your support tickets.\n\nUpdate Instructions:\n1. Log in to the Customer Portal and open Profile > Security Settings.\n2. Enter your new recovery email address and submit.\n3. Check the inbox of your new email address for a 6-digit confirmation code.\n4. Enter the confirmation code within 15 minutes to finalize the change."
+  },
+  {
+    "article_id": "KB-303",
+    "title": "Multi-Factor Authentication (MFA) Reset and Recovery Codes",
+    "category": "Account",
+    "content": "If you have lost access to your authenticator app (Google Authenticator, Authy):\n1. Click 'Use Recovery Code' on the login screen.\n2. Enter one of the 8 single-use backup recovery codes saved during MFA enrollment.\n3. Once authenticated, navigate to Security Settings to disable and re-enroll your authenticator app.\n4. If you have lost your recovery codes, contact an authorized Administrator to perform identity verification and trigger an MFA reset."
+  },
+  {
+    "article_id": "KB-304",
+    "title": "Customer Tier Differences: Normal vs Premium Support",
+    "category": "Account",
+    "content": "SupportDesk AI provides two distinct customer tiers:\n\n1. Normal Customer Tier:\n- Instant AI suggested answers when retrieval similarity score is >= 0.35.\n- If similarity score is < 0.35, the ticket displays 'No confident answer' and routes directly to a human support agent.\n- Standard SLA response deadline: 24 hours.\n\n2. Premium Customer Tier:\n- White-glove human-in-the-loop verification on all AI responses.\n- AI generated suggestions are held in the Agent Pending Approval queue; customers NEVER see automated responses before human agent review.\n- Priority SLA response deadline: 2 to 4 hours."
+  },
+  {
+    "article_id": "KB-401",
+    "title": "Service Level Agreement (SLA) Response Times and Priorities",
+    "category": "General",
+    "content": "SupportDesk AI tracks SLA countdowns from the moment a ticket is opened until resolution.\n\nSLA Deadlines by Priority:\n- Urgent: 2 Hours (Critical system outages, security vulnerabilities).\n- High: 4 Hours (Major feature degradation affecting multiple users).\n- Medium: 12 Hours (Standard billing questions, non-blocking bugs).\n- Low: 24 Hours (General inquiries, feature requests).\n\nTickets nearing SLA deadlines are highlighted in yellow (<120m) and red (<45m) in the agent dashboard."
+  },
+  {
+    "article_id": "KB-402",
+    "title": "Support Desk Hours and Escalation Procedures",
+    "category": "General",
+    "content": "Support availability and human escalation policies:\n1. Automated Knowledge-Base retrieval and ticket submission are active 24/7/365.\n2. Human Support Agents operate 24/7 for Urgent and High priority tickets, and Monday through Saturday 8:00 AM - 8:00 PM for standard requests.\n3. Customers can escalate a ticket to a human agent at any time by clicking 'Need Human Agent' on their ticket details page."
+  },
+  {
+    "article_id": "KB-305",
+    "title": "Password Reset and Account Lockout Troubleshooting",
+    "category": "Account",
+    "content": "If a customer cannot log in because of a forgotten password or repeated failed login attempts, follow these steps.\n\nPassword Reset Instructions:\n1. Open the SupportDesk login page and click Forgot Password.\n2. Enter the registered email address and submit the request.\n3. Open the password reset email and follow the secure reset link.\n4. Create a new password that meets the password policy requirements.\n5. If the account is locked after repeated failed attempts, contact an authorized Administrator for account verification and unlocking."
+  }
+]

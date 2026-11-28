@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Users – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'manage_users' %}
+  {% set page_title = 'Manage Users' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Customer Management</h1>
+            <p>View registered customers and upgrade or downgrade between Normal and Premium tiers.</p>
+          </div>
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+          </a>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="input-group filter-search">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" id="adminUserSearch" class="form-control has-left-icon"
+                placeholder="Search customers by name or email...">
+            </div>
+            <div class="filter-controls">
+              <select id="adminUserTierFilter" class="form-select" aria-label="Filter by customer tier">
+                <option value="all">All Customer Tiers</option>
+                <option value="Premium">Premium</option>
+                <option value="Normal">Normal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="adminUsersTable">
+              <thead>
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Email</th>
+                  <th>Joined</th>
+                  <th>Tickets</th>
+                  <th>Tier Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for u in users %}
+                <tr data-search="{{ (u.name ~ ' ' ~ u.email) | lower }}"
+                  data-tier="{{ 'Premium' if u.is_premium else 'Normal' }}">
+                  <td class="fw-600">{{ u.name }}</td>
+                  <td class="text-muted">{{ u.email }}</td>
+                  <td class="text-sm text-muted">{{ u.joined_at }}</td>
+                  <td>{{ u.ticket_count }}</td>
+                  <td data-tier-cell="{{ u.id }}">
+                    {% if u.is_premium %}
+                    <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium</span>
+                    {% else %}
+                    <span class="badge badge-slate">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form action="{{ url_for('admin.toggle_user_tier_route', user_id=u.id) }}" method="POST" style="display:inline; margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if u.is_premium %}
+                      <button type="submit" class="btn btn-outline-danger btn-sm" data-tier-action="remove"
+                        data-user-id="{{ u.id }}" data-user-name="{{ u.name }}"
+                        onclick="return confirm('Downgrade {{ u.name }} to Normal tier?');">
+                        <i class="fa-solid fa-arrow-down"></i> Remove Premium
+                      </button>
+                      {% else %}
+                      <button type="submit" class="btn btn-indigo btn-sm" data-tier-action="make"
+                        data-user-id="{{ u.id }}" data-user-name="{{ u.name }}">
+                        <i class="fa-solid fa-crown"></i> Make Premium
+                      </button>
+                      {% endif %}
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="adminNoUsersFound" style="display: none;">
+            <i class="fa-solid fa-users-slash"></i>
+            <p>No customers match your search criteria.</p>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+
+</html>

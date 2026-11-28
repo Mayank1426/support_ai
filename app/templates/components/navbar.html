@@ -1,0 +1,80 @@
+{% if portal in ['customer', 'agent', 'admin'] %}
+<!-- Dashboard Top Navigation Bar -->
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle navigation sidebar">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="topbar-breadcrumb">
+      <span>{{ portal | capitalize }} Portal</span>
+      <i class="fa-solid fa-chevron-right text-xs"></i>
+      <strong>{{ page_title | default('Dashboard') }}</strong>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    {% if portal == 'customer' and current_user is defined %}
+      {% if current_user.is_premium %}
+        <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium Customer</span>
+      {% else %}
+        <span class="badge badge-blue"><i class="fa-solid fa-user"></i> Normal Customer</span>
+      {% endif %}
+    {% elif portal == 'agent' %}
+      <a href="{{ url_for('pending_approvals') }}" class="badge badge-indigo" title="View Premium Pending Approvals">
+        <i class="fa-solid fa-hourglass-half"></i> {{ pending_approval_count | default(0) }} Pending Approvals
+      </a>
+    {% elif portal == 'admin' %}
+      <span class="badge badge-indigo"><i class="fa-solid fa-shield-halved"></i> System Admin</span>
+    {% endif %}
+
+    <div class="user-chip">
+      <div class="user-avatar">
+        {% if current_user is defined and current_user.avatar %}
+          <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="{{ current_user.name | default('User') }}">
+        {% else %}
+          {{ (current_user.name[0] if current_user is defined and current_user.name else portal[0] | upper) }}
+        {% endif %}
+      </div>
+      <div class="user-chip-info">
+        <div class="user-chip-name">{{ current_user.name if current_user is defined else 'Demo User' }}</div>
+        <div class="user-chip-role">{{ current_user.email if current_user is defined and current_user.email else (current_user.role_label if current_user is defined else (portal | capitalize)) }}</div>
+      </div>
+    </div>
+  </div>
+</header>
+{% else %}
+<!-- Public Website Navbar -->
+<nav class="public-navbar" aria-label="Main Navigation">
+  <div class="container public-navbar-inner">
+    <a href="{{ url_for('index') }}" class="brand-logo">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SupportDesk AI Logo">
+      <span>SupportDesk <em>AI</em></span>
+    </a>
+
+    <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Toggle Menu" aria-expanded="false">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <div class="public-nav-menu flex-between" id="publicNavMenu" style="flex: 1; justify-content: space-between;">
+      <ul class="public-nav-links" style="margin: 0 auto;">
+        <li><a href="{{ url_for('index') }}" class="{{ 'active' if active_page == 'home' else '' }}">Home</a></li>
+        <li><a href="{{ url_for('about') }}" class="{{ 'active' if active_page == 'about' else '' }}">About</a></li>
+        <li><a href="{{ url_for('help') }}" class="{{ 'active' if active_page == 'help' else '' }}">Help</a></li>
+        <li><a href="{{ url_for('index') }}#contact" class="{{ 'active' if active_page == 'contact' else '' }}">Contact</a></li>
+      </ul>
+
+      <div class="public-nav-actions">
+        <a href="{{ url_for('login', role='admin') }}" class="role-pill-btn">
+          <i class="fa-solid fa-shield-halved text-muted"></i> Admin Login
+        </a>
+        <a href="{{ url_for('login', role='agent') }}" class="role-pill-btn">
+          <i class="fa-solid fa-headset text-muted"></i> Agent Login
+        </a>
+        <a href="{{ url_for('login', role='customer') }}" class="role-pill-btn customer">
+          <i class="fa-solid fa-user"></i> Customer Login / Register
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+{% endif %}

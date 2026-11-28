@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Registration – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body class="auth-page">
+  {% set portal = 'public' %}
+  {% set active_page = 'register' %}
+  {% include 'components/navbar.html' %}
+
+  <main class="auth-main">
+    <div class="auth-wrapper">
+      <aside class="auth-aside">
+        <div>
+          <div class="auth-aside-brand">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SupportDesk AI">
+            <span>SupportDesk AI</span>
+          </div>
+          <h2>Create Your Customer Account</h2>
+          <p>Submit support tickets, follow real-time progress, and get instant knowledge-base guidance.</p>
+
+          <div class="auth-feature-list">
+            <div class="auth-feature-item">
+              <i class="fa-solid fa-check-circle"></i>
+              <span>Fast ticket submission with category routing</span>
+            </div>
+            <div class="auth-feature-item">
+              <i class="fa-solid fa-check-circle"></i>
+              <span>Direct AI suggestions when retrieval confidence is &ge; 0.35</span>
+            </div>
+            <div class="auth-feature-item">
+              <i class="fa-solid fa-check-circle"></i>
+              <span>Seamless handoff to human agents whenever needed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-security-note">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Customer registration only. Admin and Agent accounts are provisioned solely by administrators.</span>
+        </div>
+      </aside>
+
+      <section class="auth-card">
+        <div class="auth-card-header">
+          <span class="badge badge-blue mb-1">Customer Registration</span>
+          <h1>Get Started</h1>
+          <p>Fill in your details below to create a customer account.</p>
+        </div>
+
+        <!-- Flask Flash Messages Placeholder -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Backend Note: Connect form POST to Flask customer registration route -->
+        <form id="registerForm" action="{{ url_for('register') }}" method="POST" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label for="regName" class="form-label">Full Name <span class="required">*</span></label>
+            <div class="input-group">
+              <i class="fa-regular fa-user input-icon-left"></i>
+              <input type="text" id="regName" name="full_name" class="form-control has-left-icon" placeholder="Priya Sharma" required minlength="2">
+            </div>
+            <div class="form-error" id="regNameError">Please enter your full name (at least 2 characters).</div>
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail" class="form-label">Email Address <span class="required">*</span></label>
+            <div class="input-group">
+              <i class="fa-regular fa-envelope input-icon-left"></i>
+              <input type="email" id="regEmail" name="email" class="form-control has-left-icon" placeholder="priya@example.com" required>
+            </div>
+            <div class="form-error" id="regEmailError">Please enter a valid email address.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="regPassword" class="form-label">Password <span class="required">*</span></label>
+            <div class="input-group">
+              <i class="fa-solid fa-lock input-icon-left"></i>
+              <input type="password" id="regPassword" name="password" class="form-control has-left-icon" placeholder="Create a strong password" minlength="8" required>
+              <button type="button" class="input-toggle-btn" data-toggle-password="regPassword" aria-label="Toggle password visibility">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <div class="password-strength"><div class="password-strength-bar" id="passwordStrengthBar"></div></div>
+            <div class="form-hint" id="passwordStrengthText">Use at least 8 characters with letters and numbers.</div>
+            <div class="form-error" id="regPasswordError">Password must be at least 8 characters long.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="regConfirmPassword" class="form-label">Confirm Password <span class="required">*</span></label>
+            <div class="input-group">
+              <i class="fa-solid fa-lock input-icon-left"></i>
+              <input type="password" id="regConfirmPassword" name="confirm_password" class="form-control has-left-icon" placeholder="Re-enter your password" required>
+              <button type="button" class="input-toggle-btn" data-toggle-password="regConfirmPassword" aria-label="Toggle confirm password visibility">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <div class="form-error" id="regConfirmPasswordError">Passwords do not match.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="text-sm" style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="regTerms" name="accept_terms" value="1" required style="margin-top: 0.25rem;">
+              <span>I agree to the SupportDesk AI <a href="{{ url_for('about') }}">Terms of Service</a> and privacy guidelines.</span>
+            </label>
+            <div class="form-error" id="regTermsError">You must accept the terms to register.</div>
+          </div>
+
+          <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-lg" style="width: 100%;">
+            <i class="fa-solid fa-user-plus"></i> Create Customer Account
+          </button>
+        </form>
+
+
+        <div class="auth-footer-link">
+          Already have an account? <a href="{{ url_for('login', role='customer') }}" class="fw-600">Sign In</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {% include 'components/footer.html' %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

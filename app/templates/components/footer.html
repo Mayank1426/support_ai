@@ -1,0 +1,59 @@
+{% if portal in ['customer', 'agent', 'admin'] %}
+<footer class="app-footer">
+  <span>&copy; 2026 SupportDesk AI. All rights reserved.</span>
+  <span>Built for AI-assisted customer support &bull; Permissions enforced server-side by Flask</span>
+</footer>
+{% else %}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SupportDesk AI">
+          <span>SupportDesk AI</span>
+        </div>
+        <p class="text-sm" style="color: #94a3b8; max-width: 320px;">
+          Modern customer-support ticket management powered by retrieval-assisted suggestions, SLA tracking, and human-in-the-loop quality control for Premium accounts.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-heading">Platform</div>
+        <ul class="footer-links">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('about') }}">About</a></li>
+          <li><a href="{{ url_for('help') }}">Help Center</a></li>
+          <li><a href="{{ url_for('index') }}#contact">Contact</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-heading">Portals</div>
+        <ul class="footer-links">
+          <li><a href="{{ url_for('login', role='customer') }}">Customer Login</a></li>
+          <li><a href="{{ url_for('register') }}">Customer Register</a></li>
+          <li><a href="{{ url_for('login', role='agent') }}">Agent Login</a></li>
+          <li><a href="{{ url_for('login', role='admin') }}">Admin Login</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-heading">Support Contact</div>
+        <ul class="footer-links">
+          <li><i class="fa-regular fa-envelope"></i> support@supportdesk.ai</li>
+          <li><i class="fa-solid fa-phone"></i> +1 (800) 555-0199</li>
+          <li><i class="fa-regular fa-clock"></i> Mon–Sat, 24/7 SLA Desk</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 SupportDesk AI. All rights reserved.</span>
+      <span>Smart Support. Happier Customers.</span>
+    </div>
+  </div>
+</footer>
+{% endif %}
+
+<!-- Global Toast Container -->
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>

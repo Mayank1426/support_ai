@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inspect Ticket #{{ ticket.id }} – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'agent' %}
+  {% set active_page = 'ticket_details' %}
+  {% set page_title = 'Ticket #' ~ ticket.id %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}" style="margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="page-header">
+          <div>
+            <div class="flex-wrap mb-1" style="align-items: center;">
+              <a href="{{ url_for('agent_dashboard') }}" class="text-sm fw-600"><i class="fa-solid fa-arrow-left"></i> Back to Queue</a>
+              <span class="text-muted">&bull;</span>
+              <span class="ticket-id-link">#{{ ticket.ticket_number }}</span>
+              {% if ticket.is_duplicate %}
+                <span class="badge badge-amber"><i class="fa-solid fa-copy"></i> Duplicate ({{ "%.1f"|format((ticket.duplicate_similarity_score or 0.8) * 100) }}%)</span>
+              {% endif %}
+              {% if ticket.is_premium %}
+                <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium Customer</span>
+              {% else %}
+                <span class="badge badge-blue">Normal Customer</span>
+              {% endif %}
+            </div>
+            <h1>{{ ticket.subject }}</h1>
+          </div>
+
+          <div class="flex-wrap" style="align-items: center;">
+            {% if ticket.assigned_agent_id is none %}
+            <form action="{{ url_for('agent_ticket_details', ticket_id=ticket.id) }}" method="POST" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="claim">
+              <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-user-plus"></i> Claim Ticket</button>
+            </form>
+            {% endif %}
+            {% if ticket.sla_state in ['overdue', 'critical'] %}
+              <span class="sla-pill critical"><i class="fa-solid fa-triangle-exclamation"></i> SLA: {{ ticket.sla_display }}</span>
+            {% elif ticket.sla_state == 'warning' %}
+              <span class="sla-pill warning"><i class="fa-regular fa-clock"></i> SLA: {{ ticket.sla_display }}</span>
+            {% else %}
+              <span class="sla-pill ok"><i class="fa-solid fa-check"></i> SLA: {{ ticket.sla_display }}</span>
+            {% endif %}
+            <a href="{{ url_for('reply_ticket', ticket_id=ticket.id) }}" class="btn btn-outline btn-sm">Focused Reply View</a>
+          </div>
+        </div>
+
+        <div class="agent-workspace-grid">
+          <!-- Main Left Column: Ticket Description, Retrieval/AI Insights, Reply Editor -->
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- Customer Description & Thread -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-regular fa-comment-dots"></i> Customer Issue &amp; Conversation</h2>
+                <span class="text-xs text-muted">{{ ticket.created_at }}</span>
+              </div>
+              <div class="card-body">
+                {% if ticket.is_duplicate and ticket.duplicate_of %}
+                <div class="alert alert-warning" style="margin-bottom: 1.25rem; border-left: 4px solid #f59e0b; display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <i class="fa-solid fa-copy" style="font-size: 1.25rem; color: #d97706; margin-top: 0.15rem;"></i>
+                  <div style="flex: 1;">
+                    <div class="fw-700" style="color: #92400e;">Duplicate Ticket Detected ({{ "%.1f"|format((ticket.duplicate_similarity_score or 0.8) * 100) }}% Similarity)</div>
+                    <div class="text-sm" style="color: #78350f; margin-top: 0.25rem;">
+                      This ticket matches existing open ticket
+                      <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.duplicate_of.id) }}" class="fw-600" style="text-decoration: underline; color: #b45309;">#{{ ticket.duplicate_of.ticket_number }} &mdash; {{ ticket.duplicate_of.subject }}</a>.
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+                {% if ticket.duplicates.count() > 0 %}
+                <div class="alert alert-info" style="margin-bottom: 1.25rem; border-left: 4px solid #3b82f6; display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <i class="fa-solid fa-link" style="font-size: 1.25rem; color: #2563eb; margin-top: 0.15rem;"></i>
+                  <div style="flex: 1;">
+                    <div class="fw-700" style="color: #1e40af;">Linked Duplicate Submissions ({{ ticket.duplicates.count() }})</div>
+                    <div class="text-sm" style="color: #1e3a8a; margin-top: 0.25rem;">
+                      The customer filed the following duplicate requests linked to this thread:
+                      <ul style="margin: 0.35rem 0 0 1rem; padding: 0;">
+                        {% for dup in ticket.duplicates %}
+                        <li>
+                          <a href="{{ url_for('agent_ticket_details', ticket_id=dup.id) }}" class="fw-600" style="text-decoration: underline; color: #1d4ed8;">#{{ dup.ticket_number }}</a>
+                          &mdash; {{ dup.subject }} ({{ "%.1f"|format((dup.duplicate_similarity_score or 0.8) * 100) }}% similarity)
+                        </li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                <div class="conversation-thread">
+                  <div class="message-bubble customer-msg">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        <i class="fa-solid fa-user"></i> {{ ticket.customer_name }}
+                        <span class="text-xs text-muted">({{ ticket.customer_email }})</span>
+                      </span>
+                      <span class="message-time">{{ ticket.created_at }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ ticket.description }}</p>
+                  </div>
+
+                  {% for msg in ticket.messages %}
+                  {% if msg.is_internal %}
+                  <div class="message-bubble agent-msg" style="background: #fffbeb; border-left: 4px solid #f59e0b;">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        <i class="fa-solid fa-lock" style="color: #d97706;"></i> {{ msg.sender_name }}
+                        <span class="badge badge-amber" style="font-size: 0.65rem;">Internal Note</span>
+                      </span>
+                      <span class="message-time">{{ msg.timestamp }}</span>
+                    </div>
+                    <p style="margin: 0; color: #78350f;">{{ msg.body }}</p>
+                  </div>
+                  {% else %}
+                  <div class="message-bubble {{ 'agent-msg' if msg.sender_role == 'agent' else ('ai-msg' if msg.sender_role == 'ai' else 'customer-msg') }}">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        {% if msg.sender_role == 'agent' %}
+                          <i class="fa-solid fa-headset" style="color: var(--success);"></i> {{ msg.sender_name }} <span class="badge badge-green">Support Agent</span>
+                        {% elif msg.sender_role == 'ai' %}
+                          <i class="fa-solid fa-robot" style="color: var(--indigo);"></i> SupportDesk AI <span class="badge badge-indigo">Auto Reply</span>
+                        {% else %}
+                          <i class="fa-solid fa-user"></i> {{ msg.sender_name }}
+                        {% endif %}
+                      </span>
+                      <span class="message-time">{{ msg.timestamp }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ msg.body }}</p>
+                  </div>
+                  {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            </section>
+
+            <!-- Retrieved RAG Chunk & Classifier Analysis -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-microchip"></i> Retrieval &amp; Classifier Insights</h2>
+                {% if ticket.similarity_score >= 0.35 %}
+                  <span class="badge badge-green">Threshold Met (&ge; 0.35)</span>
+                {% else %}
+                  <span class="badge badge-amber">Low Confidence (&lt; 0.35)</span>
+                {% endif %}
+              </div>
+              <div class="card-body">
+                <div class="ai-analysis-grid">
+                  <div class="metric-box">
+                    <div class="metric-box-label">Predicted Category &amp; Confidence</div>
+                    <div class="metric-box-value">
+                      {{ ticket.predicted_category }} &mdash; {{ (ticket.classifier_confidence * 100) | round | int }}%
+                    </div>
+                    <div class="score-bar-track">
+                      <div class="score-bar-fill" style="width: {{ (ticket.classifier_confidence * 100) | round | int }}%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="metric-box">
+                    <div class="metric-box-label">Retrieval Similarity Score</div>
+                    <div class="metric-box-value">
+                      {{ '%.2f' | format(ticket.similarity_score) }}
+                      <span class="text-xs text-muted">(Cutoff: 0.35)</span>
+                    </div>
+                    <div class="score-bar-track">
+                      <div class="score-bar-fill {{ 'low' if ticket.similarity_score < 0.35 else '' }}" style="width: {{ (ticket.similarity_score * 100) | round | int }}%;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Retrieved Knowledge-Base Article/Chunk -->
+                <div class="rag-chunk-card">
+                  <div class="rag-chunk-header">
+                    <span class="fw-700 text-sm" style="color: #3730a3;">
+                      <i class="fa-solid fa-book"></i> Retrieved Article: {{ ticket.kb_article_id }} &ndash; {{ ticket.kb_article_title }}
+                    </span>
+                    <span class="badge badge-indigo">Score: {{ '%.2f' | format(ticket.similarity_score) }}</span>
+                  </div>
+                  <p class="rag-chunk-text">{{ ticket.kb_chunk }}</p>
+                </div>
+
+                <!-- Suggested Response Preview -->
+                <div class="metric-box" style="background: #ffffff;">
+                  <div class="flex-between mb-1">
+                    <span class="metric-box-label" style="margin: 0;">AI Suggested Response</span>
+                    {% if ticket.is_premium %}
+                      <span class="badge badge-premium">Hidden from Premium customer until approved</span>
+                    {% endif %}
+                  </div>
+                  <p id="suggestedResponsePreview" class="text-sm mb-2" style="color: var(--text-heading);">
+                    {{ ticket.ai_suggested_reply }}
+                  </p>
+                  <div class="flex-wrap">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="copySuggestionToEditorBtn">
+                      <i class="fa-solid fa-copy"></i> Load into Reply Editor
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Agent Reply Editor & Approval Actions -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-reply"></i> Agent Reply Editor</h2>
+              </div>
+              <div class="card-body">
+                <!-- Backend Note: Connect POST action to Flask agent reply / approval endpoint -->
+                <form id="agentReplyForm" action="{{ url_for('agent_ticket_details', ticket_id=ticket.id) }}" method="POST" novalidate>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" id="agentActionInput" name="action" value="send_reply">
+
+                  <div class="form-group">
+                    <label for="agentReplyEditor" class="form-label">Response to Customer <span class="required">*</span></label>
+                    <textarea id="agentReplyEditor" name="reply_body" class="form-control" style="min-height: 150px;" required>{{ ticket.ai_suggested_reply if ticket.is_premium else '' }}</textarea>
+                    <div class="form-error" id="agentReplyError">Please write or load a response before sending.</div>
+                  </div>
+
+                  <div class="flex-between flex-wrap">
+                    <div class="flex-wrap">
+                      {% if ticket.is_premium and ticket.status == 'Pending Approval' %}
+                        <button type="submit" class="btn btn-success" data-agent-action="approve">
+                          <i class="fa-solid fa-check"></i> Approve &amp; Send
+                        </button>
+                        <button type="submit" class="btn btn-primary" data-agent-action="edit_send">
+                          <i class="fa-solid fa-pen"></i> Edit &amp; Send
+                        </button>
+                        <button type="submit" class="btn btn-outline-danger" data-agent-action="reject">
+                          <i class="fa-solid fa-xmark"></i> Reject Suggestion
+                        </button>
+                      {% else %}
+                        <button type="submit" class="btn btn-primary" data-agent-action="send_reply">
+                          <i class="fa-solid fa-paper-plane"></i> Send Reply
+                        </button>
+                      {% endif %}
+                    </div>
+
+                    <select name="new_status" class="form-select" style="width: auto;">
+                      <option value="In Progress" {{ 'selected' if ticket.status == 'In Progress' else '' }}>Keep In Progress</option>
+                      <option value="Resolved" {{ 'selected' if ticket.status == 'Resolved' else '' }}>Mark Resolved</option>
+                    </select>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- Internal Note Composer -->
+            <section class="card" style="border-top: 3px solid #f59e0b;">
+              <div class="card-header">
+                <h2 class="card-title" style="color: #b45309;"><i class="fa-solid fa-lock"></i> Add Internal Note</h2>
+                <span class="badge badge-amber"><i class="fa-solid fa-eye-slash"></i> Visible only to Agents &amp; Admins</span>
+              </div>
+              <div class="card-body">
+                <form id="agentNoteForm" action="{{ url_for('agent_ticket_details', ticket_id=ticket.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="internal_note">
+                  <div class="form-group">
+                    <textarea name="note_body" class="form-control" rows="3" placeholder="Add private notes, escalation details, or troubleshooting steps for your team..." required></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-amber btn-sm">
+                    <i class="fa-solid fa-note-sticky"></i> Save Internal Note
+                  </button>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Sidebar: Customer Details & SLA Metadata -->
+          <aside style="display: flex; flex-direction: column; gap: 1.25rem;">
+            {% if ticket.is_duplicate and ticket.duplicate_of %}
+            <section class="card" style="border-top: 3px solid #f59e0b;">
+              <div class="card-header">
+                <h2 class="card-title" style="color: #b45309;"><i class="fa-solid fa-copy"></i> Duplicate Match</h2>
+              </div>
+              <div class="card-body">
+                <div class="meta-list">
+                  <div class="meta-row">
+                    <span class="meta-label">Parent Ticket</span>
+                    <span class="meta-value">
+                      <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.duplicate_of.id) }}" class="ticket-id-link">#{{ ticket.duplicate_of.ticket_number }}</a>
+                    </span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Similarity</span>
+                    <span class="meta-value fw-700" style="color: #d97706;">{{ "%.1f"|format((ticket.duplicate_similarity_score or 0) * 100) }}%</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Status</span>
+                    <span class="meta-value">{{ ticket.duplicate_of.status }}</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+            {% endif %}
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-user"></i> Customer Details</h2>
+              </div>
+              <div class="card-body">
+                <div class="meta-list">
+                  <div class="meta-row">
+                    <span class="meta-label">Name</span>
+                    <span class="meta-value">{{ ticket.customer_name }}</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Email</span>
+                    <span class="meta-value">{{ ticket.customer_email }}</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Tier</span>
+                    <span class="meta-value">
+                      {% if ticket.is_premium %}
+                        <span class="badge badge-premium">Premium</span>
+                      {% else %}
+                        <span class="badge badge-blue">Normal</span>
+                      {% endif %}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-clock"></i> Priority &amp; SLA</h2>
+              </div>
+              <div class="card-body">
+                <div class="meta-list">
+                  <div class="meta-row">
+                    <span class="meta-label">Priority</span>
+                    <span class="meta-value">
+                      <span class="badge {{ 'badge-red' if ticket.priority == 'Urgent' else ('badge-amber' if ticket.priority == 'High' else 'badge-blue') }}">
+                        {{ ticket.priority }}
+                      </span>
+                    </span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">SLA Deadline</span>
+                    <span class="meta-value">{{ ticket.sla_deadline }}</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Remaining</span>
+                    <span class="meta-value">{{ ticket.sla_display }}</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">SLA Elapsed</span>
+                    <span class="meta-value">{{ ticket.sla_elapsed_percentage }}%</span>
+                  </div>
+                  {% if ticket.sentiment_label %}
+                  <div class="meta-row">
+                    <span class="meta-label">Sentiment</span>
+                    <span class="meta-value">
+                      <span class="badge {{ 'badge-red' if ticket.sentiment_label == 'negative' else ('badge-green' if ticket.sentiment_label == 'positive' else 'badge-slate') }}">
+                        {{ ticket.sentiment_label|capitalize }} ({{ "%.2f"|format(ticket.sentiment_score or 0.0) }})
+                      </span>
+                    </span>
+                  </div>
+                  {% endif %}
+                  <div class="meta-row">
+                    <span class="meta-label">Status</span>
+                    <span class="meta-value">{{ ticket.status }}</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
+</body>
+</html>

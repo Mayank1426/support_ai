@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pending Premium Approvals – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'agent' %}
+  {% set active_page = 'pending_approvals' %}
+  {% set page_title = 'Pending Approvals' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Premium Tickets Awaiting Reply Approval</h1>
+            <p>AI-suggested responses are held here for agent verification before delivery to Premium customers.</p>
+          </div>
+          <a href="{{ url_for('agent_dashboard') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back to Queue
+          </a>
+        </div>
+
+        <div class="alert alert-indigo mb-3">
+          <i class="fa-solid fa-crown"></i>
+          <div>
+            <strong>Premium Approval Rule:</strong> Premium customers never see unapproved AI responses. Review the retrieved knowledge-base chunk and similarity score below, then <strong>Approve</strong>, <strong>Edit</strong>, or <strong>Reject</strong>.
+          </div>
+        </div>
+
+        <section class="approval-cards-list" id="pendingApprovalsList">
+          {% for item in approvals %}
+          <article class="approval-card" data-approval-card="{{ item.id }}">
+            <div class="approval-card-header">
+              <div>
+                <div class="flex-wrap" style="align-items: center;">
+                  <a href="{{ url_for('agent_ticket_details', ticket_id=item.id) }}" class="ticket-id-link">#{{ item.ticket_number }}</a>
+                  <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> {{ item.customer_name }}</span>
+                  <span class="badge badge-slate">{{ item.category }}</span>
+                </div>
+                <h2 style="font-size: 1.1rem; margin: 0.35rem 0 0;">{{ item.subject }}</h2>
+              </div>
+
+              <div class="flex-wrap" style="align-items: center;">
+                <span class="badge badge-indigo">Similarity Score: {{ '%.2f' | format(item.similarity_score) }}</span>
+                <span class="sla-pill {{ item.sla_state }}"><i class="fa-regular fa-clock"></i> {{ item.sla_display }}</span>
+              </div>
+            </div>
+
+            <div class="approval-card-body">
+              <div>
+                <div class="approval-section-label">Retrieved Knowledge-Base Article</div>
+                <div class="rag-chunk-card" style="margin-bottom: 0;">
+                  <div class="rag-chunk-header">
+                    <span class="fw-700 text-sm" style="color: #3730a3;">{{ item.kb_article_id }}: {{ item.kb_article_title }}</span>
+                  </div>
+                  <p class="rag-chunk-text">{{ item.kb_chunk }}</p>
+                </div>
+              </div>
+
+              <div>
+                <div class="approval-section-label">AI Suggested Response</div>
+                <div class="metric-box" style="background: #ffffff;" data-view-box="{{ item.id }}">
+                  <p class="text-sm mb-0" data-suggestion-text="{{ item.id }}">{{ item.suggested_reply }}</p>
+                </div>
+
+                <!-- Inline Edit Box (toggled when agent clicks Edit) -->
+                <div style="display: none;" data-edit-box="{{ item.id }}">
+                  <textarea class="form-control" rows="4" data-edit-textarea="{{ item.id }}">{{ item.suggested_reply }}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backend Note: Wire each form action to Flask approval endpoints -->
+            <div class="approval-card-footer">
+              <a href="{{ url_for('agent_ticket_details', ticket_id=item.id) }}" class="text-sm fw-600">
+                <i class="fa-solid fa-up-right-from-square"></i> Open Full Ticket Inspector
+              </a>
+
+              <div class="flex-wrap" style="align-items: center;">
+                <button type="button" class="btn btn-outline btn-sm" data-toggle-edit="{{ item.id }}">
+                  <i class="fa-solid fa-pen-to-square"></i> Edit
+                </button>
+                <form action="{{ url_for('agent_ticket_details', ticket_id=item.id) }}" method="POST" style="margin: 0; display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="reject">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="fa-solid fa-xmark"></i> Reject
+                  </button>
+                </form>
+                <form action="{{ url_for('agent_ticket_details', ticket_id=item.id) }}" method="POST" style="margin: 0; display: inline;" data-approve-form="{{ item.id }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="approve">
+                  <input type="hidden" name="reply_body" value="{{ item.suggested_reply }}" data-hidden-reply="{{ item.id }}">
+                  <button type="submit" class="btn btn-success btn-sm">
+                    <i class="fa-solid fa-check"></i> Approve &amp; Send
+                  </button>
+                </form>
+              </div>
+            </div>
+          </article>
+          {% else %}
+          <div class="card">
+            <div class="empty-state">
+              <i class="fa-solid fa-circle-check" style="color: var(--success);"></i>
+              <p>All Premium ticket drafts have been reviewed.</p>
+            </div>
+          </div>
+          {% endfor %}
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
+</body>
+</html>

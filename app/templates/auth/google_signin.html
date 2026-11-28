@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in with Google – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body class="auth-page">
+  {% set portal = 'public' %}
+  {% set active_page = 'login' %}
+  {% include 'components/navbar.html' %}
+
+  <main class="auth-main">
+    <section class="google-signin-card card" aria-label="Sign in with Google">
+      <div class="google-card-top">
+        <div class="google-brand-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"/>
+            <path fill="#4285F4" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64C4.57 19.72 8.01 22 12 22z"/>
+            <path fill="#FBBC05" d="M6.3 13.75c-.2-.61-.32-1.26-.32-1.93s.12-1.32.32-1.93V7.25H2.89A9.96 9.96 0 0 0 1.8 11.82c0 1.61.39 3.13 1.09 4.57l3.41-2.64z"/>
+            <path fill="#34A853" d="M12 5.69c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.66 14.74 1.64 12 1.64 8.01 1.64 4.57 3.92 2.89 7.25l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </div>
+
+        <h1 style="font-size: 1.45rem; margin: 0.75rem 0 0.25rem;">Use your Google Account</h1>
+        <p class="text-sm text-muted mb-0">
+          Enter your Gmail address to continue to <strong>SupportDesk AI</strong>
+        </p>
+      </div>
+
+      <div style="padding: 1.35rem 1.5rem;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Backend Note: In production, connect to Flask Google OAuth 2.0 (Authlib / OAuth) -->
+        <form id="googleSignInForm" action="{{ url_for('google_login') }}" method="POST" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label for="googleGmailInput" class="form-label">Gmail Address <span class="required">*</span></label>
+            <div class="input-group">
+              <i class="fa-regular fa-envelope input-icon-left"></i>
+              <input
+                type="email"
+                id="googleGmailInput"
+                name="email"
+                class="form-control has-left-icon"
+                placeholder="yourname@gmail.com"
+                autocomplete="email"
+                value="{{ prefill_email | default('') }}"
+                required
+              >
+            </div>
+            <div class="form-hint">Must be a valid Google email ending in <code>@gmail.com</code>.</div>
+            <div class="form-error" id="googleGmailError">Please enter a valid Gmail address (e.g. name@gmail.com).</div>
+          </div>
+
+          <div class="form-group">
+            <label for="googleNameInput" class="form-label">Full Name <span class="text-xs text-muted">(Optional)</span></label>
+            <div class="input-group">
+              <i class="fa-regular fa-user input-icon-left"></i>
+              <input
+                type="text"
+                id="googleNameInput"
+                name="name"
+                class="form-control has-left-icon"
+                placeholder="Auto-filled from your Gmail if blank"
+                autocomplete="name"
+              >
+            </div>
+          </div>
+
+          <button type="submit" id="googleContinueBtn" class="btn btn-primary btn-lg" style="width: 100%;">
+            <span>Continue with Gmail</span> <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+      </div>
+
+      <div class="google-card-footer">
+        <div class="alert alert-info mb-2" style="padding: 0.7rem 0.9rem; font-size: 0.78rem;">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Customer portal sign-in only. Production OAuth 2.0 token verification is handled server-side by Flask.</span>
+        </div>
+        <div class="flex-between">
+          <a href="{{ url_for('login', role='customer') }}" class="text-sm fw-600">
+            <i class="fa-solid fa-arrow-left"></i> Back to Sign In
+          </a>
+          <a href="{{ url_for('help') }}" class="text-xs text-muted">Help</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include 'components/footer.html' %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    (function () {
+      const form = document.getElementById('googleSignInForm');
+      const emailInput = document.getElementById('googleGmailInput');
+      const emailErr = document.getElementById('googleGmailError');
+      const submitBtn = document.getElementById('googleContinueBtn');
+      if (!form || !emailInput) return;
+
+      form.addEventListener('submit', function (e) {
+        const val = emailInput.value.trim().toLowerCase();
+        const isGmail = /^[a-z0-9._%+-]+@(gmail\.com|googlemail\.com)$/.test(val);
+        if (!isGmail) {
+          e.preventDefault();
+          window.SupportDeskUI.setFieldError(emailInput, emailErr, true);
+          return;
+        }
+        window.SupportDeskUI.setFieldError(emailInput, emailErr, false);
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing In...';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

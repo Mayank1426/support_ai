@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Tickets – SupportDesk AI Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'manage_tickets' %}
+  {% set page_title = 'All Tickets' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Platform Tickets</h1>
+            <p>System-wide view of all customer support tickets across all agents and queues.</p>
+          </div>
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Dashboard
+          </a>
+        </div>
+
+        <section class="card">
+          <form method="GET" action="{{ url_for('admin.manage_tickets') }}" class="filter-bar"
+            style="flex-wrap: wrap; gap: 0.75rem;">
+            <div class="input-group filter-search" style="min-width: 240px; flex: 1;">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" name="search" value="{{ current_filters.search }}" class="form-control has-left-icon"
+                placeholder="Search ticket #, subject...">
+            </div>
+
+            <div class="filter-controls" style="flex-wrap: wrap; gap: 0.5rem;">
+              <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="all" {% if current_filters.status=='all' %}selected{% endif %}>All Statuses</option>
+                <option value="Open" {% if current_filters.status=='Open' %}selected{% endif %}>Open</option>
+                <option value="In Progress" {% if current_filters.status=='In Progress' %}selected{% endif %}>In
+                  Progress</option>
+                <option value="Pending Approval" {% if current_filters.status=='Pending Approval' %}selected{% endif %}>
+                  Pending Approval</option>
+                <option value="Resolved" {% if current_filters.status=='Resolved' %}selected{% endif %}>Resolved
+                </option>
+                <option value="Closed" {% if current_filters.status=='Closed' %}selected{% endif %}>Closed</option>
+              </select>
+
+              <select name="category" class="form-select" onchange="this.form.submit()">
+                <option value="all" {% if current_filters.category=='all' %}selected{% endif %}>All Categories</option>
+                <option value="Technical" {% if current_filters.category=='Technical' %}selected{% endif %}>Technical
+                </option>
+                <option value="Billing" {% if current_filters.category=='Billing' %}selected{% endif %}>Billing</option>
+                <option value="Account" {% if current_filters.category=='Account' %}selected{% endif %}>Account</option>
+                <option value="General" {% if current_filters.category=='General' %}selected{% endif %}>General</option>
+              </select>
+
+              <select name="priority" class="form-select" onchange="this.form.submit()">
+                <option value="all" {% if current_filters.priority=='all' %}selected{% endif %}>All Priorities</option>
+                <option value="Urgent" {% if current_filters.priority=='Urgent' %}selected{% endif %}>Urgent</option>
+                <option value="High" {% if current_filters.priority=='High' %}selected{% endif %}>High</option>
+                <option value="Normal" {% if current_filters.priority=='Normal' %}selected{% endif %}>Normal</option>
+              </select>
+
+              <select name="sla" class="form-select" onchange="this.form.submit()">
+                <option value="all" {% if current_filters.sla=='all' %}selected{% endif %}>All SLAs</option>
+                <option value="overdue" {% if current_filters.sla=='overdue' %}selected{% endif %}>Overdue</option>
+                <option value="approaching" {% if current_filters.sla=='approaching' %}selected{% endif %}>Approaching
+                  Deadline</option>
+              </select>
+
+              <select name="sort" class="form-select" onchange="this.form.submit()">
+                <option value="newest" {% if current_filters.sort=='newest' %}selected{% endif %}>Newest First</option>
+                <option value="oldest" {% if current_filters.sort=='oldest' %}selected{% endif %}>Oldest First</option>
+                <option value="priority" {% if current_filters.sort=='priority' %}selected{% endif %}>By Priority
+                </option>
+                <option value="sla" {% if current_filters.sort=='sla' %}selected{% endif %}>By SLA Urgency</option>
+              </select>
+
+              <noscript><button type="submit" class="btn btn-primary btn-sm">Filter</button></noscript>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticket #</th>
+                  <th>Customer</th>
+                  <th>Subject</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Assigned Agent</th>
+                  <th>SLA</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in tickets %}
+                <tr>
+                  <td class="fw-700">
+                    <a href="{{ url_for('admin.admin_ticket_details', ticket_id=t.id) }}"
+                      style="color: var(--primary);">{{ t.ticket_number }}</a>
+                  </td>
+                  <td>
+                    <div class="fw-600">{{ t.customer_name }}</div>
+                    {% if t.is_premium %}
+                    <span class="badge badge-premium" style="font-size: 0.65rem;"><i class="fa-solid fa-crown"></i>
+                      Premium</span>
+                    {% else %}
+                    <span class="badge badge-slate" style="font-size: 0.65rem;">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="fw-600"
+                      style="max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{
+                      t.subject }}</div>
+                    <span class="text-xs text-muted">{{ t.created_at.strftime('%b %d, %Y') if t.created_at else ''
+                      }}</span>
+                  </td>
+                  <td><span class="badge badge-blue">{{ t.category }}</span></td>
+                  <td>
+                    {% if t.priority == 'Urgent' %}
+                    <span class="badge badge-red">Urgent</span>
+                    {% elif t.priority == 'High' %}
+                    <span class="badge badge-amber">High</span>
+                    {% else %}
+                    <span class="badge badge-blue">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.status == 'Open' %}
+                    <span class="badge badge-amber">Open</span>
+                    {% elif t.status == 'In Progress' %}
+                    <span class="badge badge-blue">In Progress</span>
+                    {% elif t.status == 'Pending Approval' %}
+                    <span class="badge badge-purple">Pending Approval</span>
+                    {% elif t.status == 'Resolved' %}
+                    <span class="badge badge-green">Resolved</span>
+                    {% else %}
+                    <span class="badge badge-slate">Closed</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.assigned_agent %}
+                    <span class="text-sm fw-600"><i class="fa-solid fa-headset"></i> {{ t.assigned_agent.full_name
+                      }}</span>
+                    {% else %}
+                    <span class="badge badge-slate" style="color: var(--text-muted);"><i
+                        class="fa-regular fa-circle-question"></i> Unassigned</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.sla_state == 'critical' %}
+                    <span class="sla-pill critical"><i class="fa-solid fa-triangle-exclamation"></i> {{ t.sla_display
+                      }}</span>
+                    {% elif t.sla_state == 'warning' %}
+                    <span class="sla-pill warning"><i class="fa-regular fa-clock"></i> {{ t.sla_display }}</span>
+                    {% else %}
+                    <span class="sla-pill ok"><i class="fa-solid fa-check"></i> {{ t.sla_display }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{{ url_for('admin.admin_ticket_details', ticket_id=t.id) }}"
+                      class="btn btn-outline btn-sm">
+                      <i class="fa-solid fa-eye"></i> Inspect
+                    </a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="9" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i class="fa-solid fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                    No tickets found matching your filter criteria.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

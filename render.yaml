@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: supportdesk-ai
+    env: python
+    buildCommand: "pip install -r requirements.txt && flask init-db"
+    startCommand: "gunicorn run:app"
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RAG_SIMILARITY_THRESHOLD
+        value: "0.35"
+      - key: CLASSIFIER_CONFIDENCE_THRESHOLD
+        value: "0.70"
+      - key: GROUNDING_VALIDATION_THRESHOLD
+        value: "0.15"

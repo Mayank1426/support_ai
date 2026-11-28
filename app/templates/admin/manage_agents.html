@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Agents – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'manage_agents' %}
+  {% set page_title = 'Manage Agents' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Agent Management</h1>
+            <p>Activate or deactivate support agents and monitor assigned workload.</p>
+          </div>
+          <a href="{{ url_for('create_agent') }}" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i> Create New Agent
+          </a>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="input-group filter-search">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" id="adminAgentSearch" class="form-control has-left-icon" placeholder="Search agents by name, email, or specialty...">
+            </div>
+            <div class="filter-controls">
+              <select id="adminAgentStatusFilter" class="form-select" aria-label="Filter by agent status">
+                <option value="all">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="adminAgentsTable">
+              <thead>
+                <tr>
+                  <th>Agent Name</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Assigned Tickets</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in agents %}
+                <tr data-search="{{ (a.name ~ ' ' ~ a.email ~ ' ' ~ a.department) | lower }}" data-status="{{ 'Active' if a.is_active else 'Inactive' }}">
+                  <td class="fw-600">{{ a.name }}</td>
+                  <td class="text-muted">{{ a.email }}</td>
+                  <td><span class="badge badge-blue">{{ a.department }}</span></td>
+                  <td>{{ a.assigned_count }}</td>
+                  <td data-agent-status-cell="{{ a.id }}">
+                    {% if a.is_active %}
+                      <span class="badge badge-green">Active</span>
+                    {% else %}
+                      <span class="badge badge-red">Inactive</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form action="{{ url_for('admin.toggle_agent_status_route', agent_id=a.id) }}" method="POST" style="display:inline; margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if a.is_active %}
+                        <button
+                          type="submit"
+                          class="btn btn-outline-danger btn-sm"
+                          data-agent-status-action="deactivate"
+                          data-agent-id="{{ a.id }}"
+                          data-agent-name="{{ a.name }}"
+                          onclick="return confirm('Are you sure you want to deactivate {{ a.name }}?');"
+                        >
+                          <i class="fa-solid fa-user-slash"></i> Deactivate
+                        </button>
+                      {% else %}
+                        <button
+                          type="submit"
+                          class="btn btn-success btn-sm"
+                          data-agent-status-action="activate"
+                          data-agent-id="{{ a.id }}"
+                          data-agent-name="{{ a.name }}"
+                        >
+                          <i class="fa-solid fa-user-check"></i> Activate
+                        </button>
+                      {% endif %}
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="adminNoAgentsFound" style="display: none;">
+            <i class="fa-solid fa-user-slash"></i>
+            <p>No agents match your current filter.</p>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!-- Reusable Dashboard Sidebar -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="app-sidebar" id="appSidebar" aria-label="Sidebar Navigation">
+  <a href="{{ url_for('index') }}" class="sidebar-brand">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SupportDesk AI Logo">
+    <span>SupportDesk AI</span>
+  </a>
+
+  <div class="sidebar-role-tag">
+    {% if portal == 'customer' %}
+    <i class="fa-solid fa-user"></i> Customer Portal
+    {% elif portal == 'agent' %}
+    <i class="fa-solid fa-headset"></i> Agent Workspace
+    {% elif portal == 'admin' %}
+    <i class="fa-solid fa-shield-halved"></i> Admin Console
+    {% endif %}
+  </div>
+
+  <nav class="sidebar-nav">
+    {% if portal == 'customer' %}
+    <a href="{{ url_for('customer_dashboard') }}"
+      class="sidebar-link {{ 'active' if active_page == 'dashboard' else '' }}">
+      <i class="fa-solid fa-house"></i>
+      <span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('my_tickets') }}"
+      class="sidebar-link {{ 'active' if active_page == 'my_tickets' or active_page == 'ticket_details' else '' }}">
+      <i class="fa-solid fa-ticket"></i>
+      <span>My Tickets</span>
+    </a>
+    <a href="{{ url_for('create_ticket') }}"
+      class="sidebar-link {{ 'active' if active_page == 'create_ticket' else '' }}">
+      <i class="fa-solid fa-circle-plus"></i>
+      <span>Create Ticket</span>
+    </a>
+    <a href="{{ url_for('help') }}" class="sidebar-link">
+      <i class="fa-solid fa-circle-question"></i>
+      <span>Help Center</span>
+    </a>
+
+    {% elif portal == 'agent' %}
+      <a href="{{ url_for('agent_dashboard') }}" class="sidebar-link {{ 'active' if active_page == 'dashboard' else '' }}">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('pending_approvals') }}" class="sidebar-link {{ 'active' if active_page == 'pending_approvals' else '' }}">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <span>Pending Approvals</span>
+        <span class="sidebar-badge">{{ pending_approval_count | default(0) }}</span>
+      </a>
+      {% if ticket is defined and ticket %}
+      <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.id) }}" class="sidebar-link {{ 'active' if active_page == 'ticket_details' else '' }}">
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
+        <span>Ticket Inspector</span>
+      </a>
+      <a href="{{ url_for('reply_ticket', ticket_id=ticket.id) }}" class="sidebar-link {{ 'active' if active_page == 'reply_ticket' else '' }}">
+        <i class="fa-solid fa-reply"></i>
+        <span>Reply Composer</span>
+      </a>
+      {% endif %}
+
+    {% elif portal == 'admin' %}
+    <a href="{{ url_for('admin_dashboard') }}"
+      class="sidebar-link {{ 'active' if active_page == 'dashboard' else '' }}">
+      <i class="fa-solid fa-chart-line"></i>
+      <span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('manage_users') }}"
+      class="sidebar-link {{ 'active' if active_page == 'manage_users' else '' }}">
+      <i class="fa-solid fa-users"></i>
+      <span>Manage Customers</span>
+    </a>
+    <a href="{{ url_for('manage_agents') }}"
+      class="sidebar-link {{ 'active' if active_page == 'manage_agents' else '' }}">
+      <i class="fa-solid fa-user-tie"></i>
+      <span>Manage Agents</span>
+    </a>
+    <a href="{{ url_for('create_agent') }}"
+      class="sidebar-link {{ 'active' if active_page == 'create_agent' else '' }}">
+      <i class="fa-solid fa-user-plus"></i>
+      <span>Create Agent</span>
+    </a>
+    <a href="{{ url_for('manage_tickets') }}"
+      class="sidebar-link {{ 'active' if active_page == 'manage_tickets' or active_page == 'ticket_details' else '' }}">
+      <i class="fa-solid fa-ticket"></i>
+      <span>All Tickets</span>
+    </a>
+    <a href="{{ url_for('manage_knowledge_base') }}"
+      class="sidebar-link {{ 'active' if active_page == 'knowledge_base' else '' }}">
+      <i class="fa-solid fa-book-bookmark"></i>
+      <span>Knowledge Base</span>
+    </a>
+    <a href="{{ url_for('admin_audit_logs') }}"
+      class="sidebar-link {{ 'active' if active_page == 'audit_logs' else '' }}">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>Audit Trail</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('index') }}" class="sidebar-link">
+      <i class="fa-solid fa-globe"></i>
+      <span>Public Home</span>
+    </a>
+    <!-- Backend Note: Point this to Flask session logout endpoint -->
+    <a href="{{ url_for('logout') }}" class="sidebar-link">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Logout</span>
+    </a>
+  </div>
+</aside>

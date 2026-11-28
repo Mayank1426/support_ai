@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+  {% set portal = 'public' %}
+  {% set active_page = 'about' %}
+  {% include 'components/navbar.html' %}
+
+  <main style="flex: 1;">
+    <section class="hero-section" style="padding: 3rem 0;">
+      <div class="container">
+        <span class="hero-badge"><i class="fa-solid fa-circle-info"></i> About SupportDesk AI</span>
+        <h1 class="hero-title" style="font-size: 2.3rem;">Human-Centered AI Customer Support</h1>
+        <p class="hero-subtitle" style="max-width: 720px; margin-bottom: 0;">
+          SupportDesk AI combines transparent knowledge-base retrieval with structured agent workflows so customers receive fast answers without sacrificing accuracy or human oversight.
+        </p>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="container">
+        <div class="roles-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="card card-body">
+            <span class="badge badge-blue mb-2"><i class="fa-solid fa-user"></i> Normal Customer Flow</span>
+            <h3>Confidence-Gated Instant Assistance</h3>
+            <p class="text-muted">
+              When a Normal customer submits a ticket, the backend matches the issue against curated knowledge-base chunks using custom retrieval scoring.
+            </p>
+            <ul style="display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.9rem;">
+              <li><i class="fa-solid fa-check" style="color: var(--success);"></i> Score &ge; 0.35: Suggested reply is displayed directly to the customer.</li>
+              <li><i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> Score &lt; 0.35: Displays <strong>"No confident answer"</strong> and routes to a human agent.</li>
+            </ul>
+          </div>
+
+          <div class="card card-body">
+            <span class="badge badge-premium mb-2"><i class="fa-solid fa-crown"></i> Premium Customer Flow</span>
+            <h3>Mandatory Agent Approval Before Delivery</h3>
+            <p class="text-muted">
+              Premium customers receive white-glove quality assurance. AI-generated responses are never exposed directly without human verification.
+            </p>
+            <ul style="display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.9rem;">
+              <li><i class="fa-solid fa-shield" style="color: var(--indigo);"></i> Suggested reply enters the Agent Pending Approval queue.</li>
+              <li><i class="fa-solid fa-pen-to-square" style="color: var(--primary);"></i> Agents inspect the KB chunk, similarity score, and approve, edit, or reject.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card card-body mt-3">
+          <h3>Architecture Principles</h3>
+          <p class="text-muted mb-2">
+            Built with clean HTML5, CSS3, Vanilla JavaScript, and Flask Jinja2 templates. All authentication, role validation, ticket persistence, and retrieval scoring run strictly on the Flask backend—keeping presentation clean and security server-enforced.
+          </p>
+          <div class="flex-wrap">
+            <a href="{{ url_for('help') }}" class="btn btn-outline-primary">Visit Help Center</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Create Customer Account</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include 'components/footer.html' %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

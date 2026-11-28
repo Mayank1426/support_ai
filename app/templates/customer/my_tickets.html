@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Tickets – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'customer' %}
+  {% set active_page = 'my_tickets' %}
+  {% set page_title = 'My Tickets' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>My Support Tickets</h1>
+            <p>Browse, filter, and open any of your submitted tickets.</p>
+          </div>
+          <a href="{{ url_for('create_ticket') }}" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Create New Ticket
+          </a>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="input-group filter-search">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" id="customerTicketSearch" class="form-control has-left-icon" placeholder="Search tickets by ID or subject...">
+            </div>
+            <div class="filter-controls">
+              <select id="customerCategoryFilter" class="form-select" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Billing">Billing</option>
+                <option value="Technical">Technical</option>
+                <option value="Account">Account</option>
+                <option value="General">General</option>
+              </select>
+              <select id="customerPriorityFilter" class="form-select" aria-label="Filter by priority">
+                <option value="all">All Priorities</option>
+                <option value="Urgent">Urgent</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+              </select>
+              <select id="customerStatusFilter" class="form-select" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="customerTicketsTable">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Subject</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in tickets %}
+                <tr data-search="{{ (t.id ~ ' ' ~ t.subject) | lower }}" data-category="{{ t.category }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}">
+                  <td>
+                    <a href="{{ url_for('customer_ticket_details', ticket_id=t.id) }}" class="ticket-id-link">#{{ t.ticket_number }}</a>
+                    {% if t.is_duplicate %}
+                      <span class="badge badge-amber" style="font-size: 0.65rem;" title="Duplicate of #{{ t.duplicate_of_ticket_number }}"><i class="fa-solid fa-copy"></i> Duplicate</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="fw-600">{{ t.subject }}</div>
+                    <div class="text-xs text-muted">{{ t.preview | default('') }}</div>
+                  </td>
+                  <td><span class="badge badge-slate">{{ t.category }}</span></td>
+                  <td>
+                    {% if t.priority == 'Urgent' %}
+                      <span class="badge badge-red">Urgent</span>
+                    {% elif t.priority == 'High' %}
+                      <span class="badge badge-amber">High</span>
+                    {% else %}
+                      <span class="badge badge-blue">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.status == 'Resolved' or t.status == 'Closed' %}
+                      <span class="badge badge-green">{{ t.status }}</span>
+                    {% elif t.status == 'Pending Approval' %}
+                      <span class="badge badge-indigo">{{ t.status }}</span>
+                    {% elif t.status == 'In Progress' %}
+                      <span class="badge badge-amber">{{ t.status }}</span>
+                    {% else %}
+                      <span class="badge badge-blue">{{ t.status }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-muted text-sm">{{ t.created_at }}</td>
+                  <td>
+                    <a href="{{ url_for('customer_ticket_details', ticket_id=t.id) }}" class="btn btn-outline-primary btn-sm">Open</a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <i class="fa-regular fa-folder-open"></i>
+                      <p>You have not submitted any tickets yet.</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="customerNoFilterResults" style="display: none;">
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <p>No tickets match your filter selection.</p>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+</body>
+</html>

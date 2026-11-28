@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'dashboard' %}
+  {% set page_title = 'Admin Dashboard' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Admin Control Center</h1>
+            <p>Manage customer tiers, support agents, and overall platform ticket activity.</p>
+          </div>
+          <a href="{{ url_for('create_agent') }}" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i> Create New Agent
+          </a>
+        </div>
+
+        <!-- Required 4 Summary Cards -->
+        <section class="stats-grid" aria-label="Platform Statistics">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Total Customers</div>
+              <div class="stat-value">{{ stats.total_customers if stats is defined else 0 }}</div>
+              <div class="stat-sub">{{ stats.premium_customers if stats is defined else 0 }} Premium &bull; {{
+                stats.normal_customers if stats is defined else 0 }} Normal</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon indigo"><i class="fa-solid fa-headset"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Total Agents</div>
+              <div class="stat-value">{{ stats.total_agents if stats is defined else 0 }}</div>
+              <div class="stat-sub">{{ stats.active_agents if stats is defined else 0 }} Active</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fa-solid fa-ticket"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Total Tickets</div>
+              <div class="stat-value">{{ stats.total_tickets if stats is defined else 0 }}</div>
+              <div class="stat-sub">All-time platform volume</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon amber"><i class="fa-solid fa-folder-open"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Open Tickets</div>
+              <div class="stat-value">{{ stats.open_tickets if stats is defined else 0 }}</div>
+              <div class="stat-sub">Active across all queues</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="admin-overview-grid">
+          <!-- Ticket Distribution & Customer Snapshot -->
+          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-users-gear"></i> Customer Tier Snapshot</h2>
+                <a href="{{ url_for('manage_users') }}" class="text-sm fw-600">Manage Users <i
+                    class="fa-solid fa-arrow-right"></i></a>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Email</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for u in recent_users %}
+                    <tr>
+                      <td class="fw-600">{{ u.name }}</td>
+                      <td class="text-muted text-sm">{{ u.email }}</td>
+                      <td>
+                        {% if u.is_premium %}
+                        <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium</span>
+                        {% else %}
+                        <span class="badge badge-slate">Normal</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <a href="{{ url_for('manage_users') }}" class="btn btn-outline-primary btn-sm">Manage</a>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-chart-pie"></i> Tickets by Category</h2>
+              </div>
+              <div class="card-body">
+                <div class="progress-row">
+                  <div class="progress-header"><span>Technical</span><span>{{ category_percentages.Technical if
+                      category_percentages is defined else 0 }}%</span></div>
+                  <div class="progress-track">
+                    <div class="progress-fill"
+                      style="width: {{ category_percentages.Technical if category_percentages is defined else 0 }}%;">
+                    </div>
+                  </div>
+                </div>
+                <div class="progress-row">
+                  <div class="progress-header"><span>Billing</span><span>{{ category_percentages.Billing if
+                      category_percentages is defined else 0 }}%</span></div>
+                  <div class="progress-track">
+                    <div class="progress-fill indigo"
+                      style="width: {{ category_percentages.Billing if category_percentages is defined else 0 }}%;">
+                    </div>
+                  </div>
+                </div>
+                <div class="progress-row">
+                  <div class="progress-header"><span>Account</span><span>{{ category_percentages.Account if
+                      category_percentages is defined else 0 }}%</span></div>
+                  <div class="progress-track">
+                    <div class="progress-fill green"
+                      style="width: {{ category_percentages.Account if category_percentages is defined else 0 }}%;">
+                    </div>
+                  </div>
+                </div>
+                <div class="progress-row">
+                  <div class="progress-header"><span>General</span><span>{{ category_percentages.General if
+                      category_percentages is defined else 0 }}%</span></div>
+                  <div class="progress-track">
+                    <div class="progress-fill amber"
+                      style="width: {{ category_percentages.General if category_percentages is defined else 0 }}%;">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Quick Admin Actions -->
+          <aside class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-bolt"></i> Quick Management</h2>
+            </div>
+            <div class="card-body">
+              <div class="admin-quick-links">
+                <a href="{{ url_for('manage_users') }}" class="quick-action-tile">
+                  <div class="quick-action-left">
+                    <div class="quick-action-icon"><i class="fa-solid fa-crown"></i></div>
+                    <div>
+                      <div class="fw-700 text-sm">Manage Customer Tiers</div>
+                      <div class="text-xs text-muted">Make Premium or Remove Premium status</div>
+                    </div>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted"></i>
+                </a>
+
+                <a href="{{ url_for('manage_agents') }}" class="quick-action-tile">
+                  <div class="quick-action-left">
+                    <div class="quick-action-icon" style="background: var(--indigo-light); color: var(--indigo);"><i
+                        class="fa-solid fa-user-tie"></i></div>
+                    <div>
+                      <div class="fw-700 text-sm">Manage Support Agents</div>
+                      <div class="text-xs text-muted">Activate or deactivate agent accounts</div>
+                    </div>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted"></i>
+                </a>
+
+                <a href="{{ url_for('create_agent') }}" class="quick-action-tile">
+                  <div class="quick-action-left">
+                    <div class="quick-action-icon" style="background: var(--success-bg); color: var(--success);"><i
+                        class="fa-solid fa-user-plus"></i></div>
+                    <div>
+                      <div class="fw-700 text-sm">Create New Agent</div>
+                      <div class="text-xs text-muted">Provision internal support staff</div>
+                    </div>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted"></i>
+                </a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+
+</html>

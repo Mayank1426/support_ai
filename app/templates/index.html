@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SupportDesk AI – Smart Support. Happier Customers.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+  {% set portal = 'public' %}
+  {% set active_page = 'home' %}
+  {% include 'components/navbar.html' %}
+
+  <main style="flex: 1;">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-badge">
+            <i class="fa-solid fa-sparkles"></i> AI-Assisted Customer Support Platform
+          </span>
+          <h1 class="hero-title">
+            Smart Support.<br><span>Happier Customers.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Deliver faster, accurate responses with retrieval-backed AI suggestions, automated ticket routing, SLA monitoring, and dedicated human agent approval for Premium customers.
+          </p>
+          <div class="hero-cta-group">
+            <a href="{{ url_for('login', role='customer') }}" class="btn btn-primary btn-lg">
+              Get Started <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <a href="{{ url_for('help') }}" class="btn btn-outline btn-lg">
+              <i class="fa-regular fa-circle-question"></i> Browse Help Center
+            </a>
+          </div>
+          <div class="flex-wrap mt-3 text-sm text-muted" style="gap: 1.25rem;">
+            <span><i class="fa-solid fa-check text-primary" style="color: var(--success);"></i> Instant KB Suggestions</span>
+            <span><i class="fa-solid fa-check" style="color: var(--success);"></i> SLA Deadline Tracking</span>
+            <span><i class="fa-solid fa-check" style="color: var(--success);"></i> Premium Approval Queue</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-floating-tag">
+            <i class="fa-solid fa-robot" style="color: var(--primary);"></i>
+            <span>We're here to help!</span>
+          </div>
+          <img src="{{ url_for('static', filename='images/hero-illustration.png') }}" alt="SupportDesk AI Assistant Illustration">
+        </div>
+      </div>
+    </section>
+
+    <!-- Role Portals Section -->
+    <section class="section-block bg-white" id="portals">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Role-Based Access</span>
+          <h2 class="section-title">Choose Your Portal</h2>
+          <p class="section-desc">
+            Dedicated workspaces for administrators, support agents, and customers—secured server-side by Flask.
+          </p>
+        </div>
+
+        <div class="roles-grid">
+          <!-- 1. Admin Role Card -->
+          <article class="role-card">
+            <div class="role-card-icon" style="background: var(--indigo-light); color: var(--indigo);">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h3>Admin</h3>
+            <p>
+              Manage customer tiers (Normal &amp; Premium), oversee platform ticket metrics, activate or deactivate agents, and provision new agent accounts.
+            </p>
+            <div class="role-card-actions">
+              <a href="{{ url_for('login', role='admin') }}" class="btn btn-indigo" style="width: 100%;">
+                <i class="fa-solid fa-right-to-bracket"></i> Admin – Login
+              </a>
+            </div>
+          </article>
+
+          <!-- 2. Agent Role Card -->
+          <article class="role-card">
+            <div class="role-card-icon" style="background: var(--primary-soft); color: var(--primary);">
+              <i class="fa-solid fa-headset"></i>
+            </div>
+            <h3>Agent</h3>
+            <p>
+              Handle assigned and low-confidence tickets, monitor SLA countdowns, inspect retrieval scores, and approve or edit AI replies for Premium customers.
+            </p>
+            <div class="role-card-actions">
+              <a href="{{ url_for('login', role='agent') }}" class="btn btn-primary" style="width: 100%;">
+                <i class="fa-solid fa-right-to-bracket"></i> Agent – Login
+              </a>
+            </div>
+          </article>
+
+          <!-- 3. Customer Role Card -->
+          <article class="role-card">
+            <div class="role-card-icon" style="background: var(--success-bg); color: var(--success);">
+              <i class="fa-solid fa-user-check"></i>
+            </div>
+            <h3>Customer</h3>
+            <p>
+              Submit support tickets, track live status updates, view conversation history, and receive fast AI-assisted or agent-verified resolutions.
+            </p>
+            <div class="role-card-actions">
+              <a href="{{ url_for('login', role='customer') }}" class="btn btn-primary" style="flex: 1;">
+                Login
+              </a>
+              <a href="{{ url_for('register') }}" class="btn btn-outline-primary" style="flex: 1;">
+                Register
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section-block" id="features">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Core Capabilities</span>
+          <h2 class="section-title">Built for Fast, Trustworthy Support</h2>
+          <p class="section-desc">
+            Every ticket is classified, matched against your knowledge base, and routed according to confidence score and customer tier.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
+            <h3>AI-Powered Smart Replies</h3>
+            <p>
+              Generates context-aware suggested replies with transparent confidence scoring and human review safeguards for Premium users.
+            </p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" style="background: var(--indigo-light); color: var(--indigo);">
+              <i class="fa-solid fa-book-open"></i>
+            </div>
+            <h3>Knowledge-Base Assistance</h3>
+            <p>
+              Retrieves relevant help articles with similarity scoring; low-confidence tickets (&lt; 0.35) route straight to a human agent.
+            </p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" style="background: var(--warning-bg); color: var(--warning);">
+              <i class="fa-solid fa-list-check"></i>
+            </div>
+            <h3>Ticket Tracking</h3>
+            <p>
+              Monitor ticket lifecycle from submission to resolution with real-time SLA indicators, priority tags, and full reply threads.
+            </p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" style="background: var(--success-bg); color: var(--success);">
+              <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3>Secure Customer Support</h3>
+            <p>
+              Role-based access controls enforced by Flask ensure strict separation between Customer, Agent, and Admin actions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section-block bg-white" id="contact">
+      <div class="container">
+        <div class="card" style="padding: 2rem; background: linear-gradient(135deg, #f8fbff 0%, #eef4ff 100%); border-color: #bfdbfe;">
+          <div class="hero-grid" style="gap: 2rem;">
+            <div>
+              <span class="section-kicker">Get in Touch</span>
+              <h2 class="section-title" style="margin-bottom: 0.6rem;">Need Help Setting Up Your Support Desk?</h2>
+              <p class="text-muted">
+                Have questions about Premium support tiers, SLA policies, or onboarding your support team? Reach out to our team or open a ticket directly.
+              </p>
+              <div class="flex-wrap mt-2" style="gap: 1.25rem;">
+                <div>
+                  <div class="text-xs text-muted fw-600">EMAIL</div>
+                  <div class="fw-600">support@supportdesk.ai</div>
+                </div>
+                <div>
+                  <div class="text-xs text-muted fw-600">SUPPORT HOURS</div>
+                  <div class="fw-600">24/7 Automated &amp; Agent Desk</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backend Note: Connect contact form POST to Flask /contact route -->
+            <form action="{{ url_for('index') }}#contact" method="POST" data-demo-form="contact" novalidate class="card" style="padding: 1.5rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-group">
+                <label for="contactName" class="form-label">Your Name <span class="required">*</span></label>
+                <input type="text" id="contactName" name="name" class="form-control" placeholder="Priya Sharma" required>
+              </div>
+              <div class="form-group">
+                <label for="contactEmail" class="form-label">Email Address <span class="required">*</span></label>
+                <input type="email" id="contactEmail" name="email" class="form-control" placeholder="priya@example.com" required>
+              </div>
+              <div class="form-group">
+                <label for="contactMsg" class="form-label">Message <span class="required">*</span></label>
+                <textarea id="contactMsg" name="message" class="form-control" style="min-height: 84px;" placeholder="How can we help you?" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fa-solid fa-paper-plane"></i> Send Message
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include 'components/footer.html' %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

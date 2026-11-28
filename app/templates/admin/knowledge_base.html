@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge Base Management – SupportDesk AI Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'knowledge_base' %}
+  {% set page_title = 'Knowledge Base Management' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Knowledge Base Articles</h1>
+            <p>Author and manage support documentation used by the Custom RAG retrieval pipeline.</p>
+          </div>
+          <a href="{{ url_for('admin.admin_create_article') }}" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> New Article
+          </a>
+        </div>
+
+        <section class="card">
+          <form method="GET" action="{{ url_for('admin.manage_knowledge_base') }}" class="filter-bar">
+            <div class="input-group filter-search">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" name="search" value="{{ request.args.get('search', '') }}" class="form-control has-left-icon" placeholder="Search by article ID, title, or content...">
+            </div>
+
+            <div class="filter-controls">
+              <select name="category" class="form-select" onchange="this.form.submit()">
+                <option value="all">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if request.args.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+
+              <select name="is_active" class="form-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="1" {% if request.args.get('is_active') == '1' %}selected{% endif %}>Active</option>
+                <option value="0" {% if request.args.get('is_active') == '0' %}selected{% endif %}>Inactive</option>
+              </select>
+
+              <noscript><button type="submit" class="btn btn-primary btn-sm">Filter</button></noscript>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Article ID</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Chunks</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in articles %}
+                <tr>
+                  <td class="fw-700">{{ a.article_id }}</td>
+                  <td>
+                    <div class="fw-600">{{ a.title }}</div>
+                    <div class="text-xs text-muted" style="max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ a.content }}</div>
+                  </td>
+                  <td><span class="badge badge-blue">{{ a.category }}</span></td>
+                  <td><span class="badge badge-slate">{{ a.chunks|length if a.chunks else 0 }} chunks</span></td>
+                  <td>
+                    {% if a.is_active %}
+                      <span class="badge badge-green">Active (Indexed)</span>
+                    {% else %}
+                      <span class="badge badge-red">Inactive (Excluded)</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-sm text-muted">{{ a.updated_at.strftime('%b %d, %Y') if a.updated_at else '' }}</td>
+                  <td>
+                    <div class="flex-wrap" style="gap: 0.35rem; align-items: center;">
+                      <a href="{{ url_for('admin.admin_edit_article', article_id=a.article_id) }}" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                      </a>
+
+                      <form action="{{ url_for('admin.admin_toggle_article_status', article_id=a.article_id) }}" method="POST" style="margin: 0; display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% if a.is_active %}
+                          <button type="submit" class="btn btn-outline-danger btn-sm" title="Deactivate and exclude from RAG retrieval">
+                            <i class="fa-solid fa-eye-slash"></i> Deactivate
+                          </button>
+                        {% else %}
+                          <button type="submit" class="btn btn-success btn-sm" title="Reactivate and include in RAG retrieval">
+                            <i class="fa-solid fa-eye"></i> Activate
+                          </button>
+                        {% endif %}
+                      </form>
+
+                      <form action="{{ url_for('admin.admin_delete_article', article_id=a.article_id) }}" method="POST" style="margin: 0; display: inline;" onsubmit="return confirm('Permanently delete article {{ a.article_id }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete article">
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i class="fa-solid fa-book-open" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                    No knowledge base articles match your query.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

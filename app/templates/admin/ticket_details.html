@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket #{{ ticket.ticket_number }} – SupportDesk AI Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'manage_tickets' %}
+  {% set page_title = 'Ticket #' ~ ticket.ticket_number %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}" style="margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="page-header">
+          <div>
+            <div class="flex-wrap mb-1" style="align-items: center; gap: 0.5rem;">
+              <a href="{{ url_for('admin.manage_tickets') }}" class="text-sm fw-600"><i
+                  class="fa-solid fa-arrow-left"></i> All Tickets</a>
+              <span class="text-muted">&bull;</span>
+              <span class="ticket-id-link">{{ ticket.ticket_number }}</span>
+              {% if ticket.is_premium %}
+              <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium Customer</span>
+              {% else %}
+              <span class="badge badge-blue">Normal Customer</span>
+              {% endif %}
+            </div>
+            <h1>{{ ticket.subject }}</h1>
+          </div>
+
+          <div class="flex-wrap" style="align-items: center; gap: 0.75rem;">
+            {% if ticket.sla_state == 'critical' %}
+            <span class="sla-pill critical"><i class="fa-solid fa-triangle-exclamation"></i> SLA: {{ ticket.sla_display
+              }}</span>
+            {% elif ticket.sla_state == 'warning' %}
+            <span class="sla-pill warning"><i class="fa-regular fa-clock"></i> SLA: {{ ticket.sla_display }}</span>
+            {% else %}
+            <span class="sla-pill ok"><i class="fa-solid fa-check"></i> SLA: {{ ticket.sla_display }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="agent-workspace-grid">
+          <!-- Left Column: Customer Conversation & Internal Notes -->
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- Customer Description & Thread -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-regular fa-comment-dots"></i> Customer Description &amp;
+                  Conversation</h2>
+                <span class="text-xs text-muted">{{ ticket.created_at.strftime('%b %d, %Y %I:%M %p') if
+                  ticket.created_at else '' }}</span>
+              </div>
+              <div class="card-body">
+                <div class="conversation-thread">
+                  <div class="message-bubble customer-msg">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        <i class="fa-solid fa-user"></i> {{ ticket.customer_name }}
+                        <span class="text-xs text-muted">({{ ticket.customer_email }})</span>
+                      </span>
+                      <span class="message-time">{{ ticket.created_at.strftime('%I:%M %p') if ticket.created_at else ''
+                        }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ ticket.description }}</p>
+                  </div>
+
+                  {% for msg in ticket.messages %}
+                  {% if msg.is_internal %}
+                  <div class="message-bubble agent-msg" style="background: #fffbeb; border-left: 4px solid #f59e0b;">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        <i class="fa-solid fa-lock" style="color: #d97706;"></i> {{ msg.sender_name }}
+                        <span class="badge badge-amber" style="font-size: 0.65rem;">Internal Note</span>
+                      </span>
+                      <span class="message-time">{{ msg.timestamp }}</span>
+                    </div>
+                    <p style="margin: 0; color: #78350f;">{{ msg.body }}</p>
+                  </div>
+                  {% else %}
+                  <div
+                    class="message-bubble {{ 'agent-msg' if msg.sender_role == 'agent' else ('ai-msg' if msg.sender_role == 'ai' else 'customer-msg') }}">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        {% if msg.sender_role == 'agent' %}
+                        <i class="fa-solid fa-headset" style="color: var(--success);"></i> {{ msg.sender_name }} <span
+                          class="badge badge-green">Agent</span>
+                        {% elif msg.sender_role == 'ai' %}
+                        <i class="fa-solid fa-robot" style="color: var(--indigo);"></i> SupportDesk AI <span
+                          class="badge badge-indigo">Auto Reply</span>
+                        {% else %}
+                        <i class="fa-solid fa-user"></i> {{ msg.sender_name }}
+                        {% endif %}
+                      </span>
+                      <span class="message-time">{{ msg.timestamp }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ msg.body }}</p>
+                  </div>
+                  {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            </section>
+
+            <!-- AI Insights & Suggested Response -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-brain"></i> Phase 4 AI Pipeline Insights</h2>
+              </div>
+              <div class="card-body">
+                <div class="form-grid-2 mb-3">
+                  <div class="stat-card" style="padding: 1rem;">
+                    <div class="stat-label">Predicted Category &amp; Confidence</div>
+                    <div class="stat-value text-lg" style="font-size: 1.25rem;">
+                      {{ ticket.category }}
+                      <span class="badge badge-blue">{{ (ticket.classification_confidence * 100) | round(1) if
+                        ticket.classification_confidence else 'N/A' }}%</span>
+                    </div>
+                  </div>
+                  <div class="stat-card" style="padding: 1rem;">
+                    <div class="stat-label">RAG Retrieval Similarity</div>
+                    <div class="stat-value text-lg" style="font-size: 1.25rem;">
+                      {{ ticket.kb_article_title or 'None' }}
+                      <span class="badge badge-indigo">{{ (ticket.rag_similarity_score * 100) | round(1) if
+                        ticket.rag_similarity_score else 'N/A' }}%</span>
+                    </div>
+                  </div>
+                </div>
+
+                {% if ticket.ai_suggested_response %}
+                <div class="alert alert-info">
+                  <div class="fw-700 mb-1"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Suggested Response
+                    (Status: {{ ticket.approval_status }})</div>
+                  <p style="margin: 0; font-size: 0.9rem;">{{ ticket.ai_suggested_response }}</p>
+                  {% if ticket.approved_at %}
+                  <div class="text-xs text-muted mt-2">Approved on {{ ticket.approved_at.strftime('%b %d, %Y %I:%M %p')
+                    }}</div>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </section>
+
+            <!-- Assignment History -->
+            {% if assignments %}
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Assignment History</h2>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Previous Agent</th>
+                      <th>New Agent</th>
+                      <th>Assigned By</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for a in assignments %}
+                    <tr>
+                      <td class="text-sm text-muted">{{ a.assigned_at.strftime('%b %d, %Y %I:%M %p') if a.assigned_at
+                        else '' }}</td>
+                      <td>{{ a.previous_agent.full_name if a.previous_agent else 'Unassigned' }}</td>
+                      <td class="fw-600">{{ a.new_agent.full_name if a.new_agent else 'Unassigned' }}</td>
+                      <td class="text-sm">{{ a.admin.full_name if a.admin else 'System' }}</td>
+                      <td class="text-sm text-muted">{{ a.reason or 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            {% endif %}
+          </div>
+
+          <!-- Right Column: Administrative Actions & Metadata -->
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- Assignment Form -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-user-gear"></i> Ticket Assignment</h2>
+              </div>
+              <div class="card-body">
+                <form action="{{ url_for('admin.admin_ticket_details', ticket_id=ticket.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="assign">
+
+                  <div class="form-group">
+                    <label class="form-label">Assigned Agent</label>
+                    <select name="agent_id" class="form-select">
+                      <option value="">-- Unassigned --</option>
+                      {% for ag in agents %}
+                      <option value="{{ ag.id }}" {% if ticket.assigned_agent_id==ag.id %}selected{% endif %}>
+                        {{ ag.full_name }} ({{ ag.department or 'General' }})
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">Reassignment Reason (Optional)</label>
+                    <input type="text" name="reason" class="form-control"
+                      placeholder="Workload balancing / specialty transfer">
+                  </div>
+
+                  <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+                    <i class="fa-solid fa-check"></i> Update Assignment
+                  </button>
+                </form>
+              </div>
+            </section>
+
+            <!-- Status Form -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-tag"></i> Ticket Status</h2>
+              </div>
+              <div class="card-body">
+                <form action="{{ url_for('admin.admin_ticket_details', ticket_id=ticket.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="status">
+
+                  <div class="form-group">
+                    <label class="form-label">Current Status</label>
+                    <select name="status" class="form-select">
+                      <option value="Open" {% if ticket.status=='Open' %}selected{% endif %}>Open</option>
+                      <option value="In Progress" {% if ticket.status=='In Progress' %}selected{% endif %}>In Progress
+                      </option>
+                      <option value="Pending Approval" {% if ticket.status=='Pending Approval' %}selected{% endif %}>
+                        Pending Approval</option>
+                      <option value="Resolved" {% if ticket.status=='Resolved' %}selected{% endif %}>Resolved</option>
+                      <option value="Closed" {% if ticket.status=='Closed' %}selected{% endif %}>Closed</option>
+                    </select>
+                  </div>
+
+                  <button type="submit" class="btn btn-outline-primary btn-sm" style="width: 100%;">
+                    <i class="fa-solid fa-arrows-rotate"></i> Change Status
+                  </button>
+                </form>
+              </div>
+            </section>
+
+            <!-- Metadata Summary -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-circle-info"></i> Ticket Metadata</h2>
+              </div>
+              <div class="card-body" style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                <div>
+                  <div class="text-muted">Customer</div>
+                  <div class="fw-600">{{ ticket.customer_name }} ({{ ticket.customer_email }})</div>
+                </div>
+                <div>
+                  <div class="text-muted">Category</div>
+                  <div class="fw-600">{{ ticket.category }}</div>
+                </div>
+                <div>
+                  <div class="text-muted">Priority</div>
+                  <div class="fw-600">{{ ticket.priority }}</div>
+                </div>
+                <div>
+                  <div class="text-muted">SLA Deadline</div>
+                  <div class="fw-600">{{ ticket.sla_deadline.strftime('%b %d, %Y %I:%M %p') if ticket.sla_deadline else
+                    'N/A' }}</div>
+                </div>
+                <div>
+                  <div class="text-muted">Created At</div>
+                  <div>{{ ticket.created_at.strftime('%b %d, %Y %I:%M %p') if ticket.created_at else '' }}</div>
+                </div>
+                <div>
+                  <div class="text-muted">Updated At</div>
+                  <div>{{ ticket.updated_at.strftime('%b %d, %Y %I:%M %p') if ticket.updated_at else '' }}</div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

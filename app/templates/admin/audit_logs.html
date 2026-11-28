@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrative Audit Trail – SupportDesk AI Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'audit_logs' %}
+  {% set page_title = 'Audit Trail' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Administrative Audit Trail</h1>
+            <p>Chronological log of administrative actions, user role elevations, ticket reassignments, and KB changes.
+            </p>
+          </div>
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Dashboard
+          </a>
+        </div>
+
+        <section class="card">
+          <form method="GET" action="{{ url_for('admin.admin_audit_logs') }}" class="filter-bar">
+            <div class="filter-controls">
+              <select name="action_type" class="form-select" onchange="this.form.submit()">
+                <option value="all">All Action Types</option>
+                <option value="create_agent" {% if action_type=='create_agent' %}selected{% endif %}>Create Agent
+                </option>
+                <option value="toggle_agent_status" {% if action_type=='toggle_agent_status' %}selected{% endif %}>
+                  Toggle Agent Status</option>
+                <option value="toggle_customer_tier" {% if action_type=='toggle_customer_tier' %}selected{% endif %}>
+                  Toggle Customer Tier</option>
+                <option value="toggle_customer_status" {% if action_type=='toggle_customer_status' %}selected{% endif
+                  %}>Toggle Customer Status</option>
+                <option value="assign_ticket" {% if action_type=='assign_ticket' %}selected{% endif %}>Assign Ticket
+                </option>
+                <option value="reassign_ticket" {% if action_type=='reassign_ticket' %}selected{% endif %}>Reassign
+                  Ticket</option>
+                <option value="create_kb_article" {% if action_type=='create_kb_article' %}selected{% endif %}>Create KB
+                  Article</option>
+                <option value="update_kb_article" {% if action_type=='update_kb_article' %}selected{% endif %}>Update KB
+                  Article</option>
+                <option value="toggle_kb_article_status" {% if action_type=='toggle_kb_article_status' %}selected{%
+                  endif %}>Toggle KB Status</option>
+                <option value="delete_kb_article" {% if action_type=='delete_kb_article' %}selected{% endif %}>Delete KB
+                  Article</option>
+              </select>
+
+              <select name="entity_type" class="form-select" onchange="this.form.submit()">
+                <option value="all">All Entity Types</option>
+                <option value="agent" {% if entity_type=='agent' %}selected{% endif %}>Agent</option>
+                <option value="customer" {% if entity_type=='customer' %}selected{% endif %}>Customer</option>
+                <option value="ticket" {% if entity_type=='ticket' %}selected{% endif %}>Ticket</option>
+                <option value="kb_article" {% if entity_type=='kb_article' %}selected{% endif %}>Knowledge Base</option>
+              </select>
+
+              <noscript><button type="submit" class="btn btn-primary btn-sm">Filter</button></noscript>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Administrator</th>
+                  <th>Action</th>
+                  <th>Target Entity</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for log in logs %}
+                <tr>
+                  <td class="text-sm text-muted" style="white-space: nowrap;">
+                    {{ log.created_at.strftime('%b %d, %Y %I:%M %p') if log.created_at else '' }}
+                  </td>
+                  <td>
+                    <div class="fw-600">{{ log.admin.full_name if log.admin else 'System' }}</div>
+                    <span class="text-xs text-muted">{{ log.admin.email if log.admin else '' }}</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-indigo">{{ log.action_type }}</span>
+                  </td>
+                  <td>
+                    <span class="fw-600">{{ log.target_entity_type }}</span>
+                    {% if log.target_entity_id %}
+                    <span class="text-xs text-muted">#{{ log.target_entity_id }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <code
+                      style="font-size: 0.75rem; background: var(--bg-surface); padding: 0.2rem 0.4rem; border-radius: 4px; display: block; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                      {{ log.details or 'None' }}
+                    </code>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i class="fa-solid fa-list-check"
+                      style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                    No audit log records found matching your filters.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

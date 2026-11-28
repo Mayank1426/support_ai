@@ -1,0 +1,131 @@
+/* ==========================================================================
+   SupportDesk AI - Responsive Breakpoints (Desktop, Tablet, Mobile)
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .hero-floating-tag {
+    left: 1rem;
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  /* Collapse fixed sidebar into slide-over drawer */
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+
+  .app-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop.open {
+    display: block;
+  }
+
+  .app-main {
+    margin-left: 0;
+  }
+
+  .sidebar-toggle-btn {
+    display: inline-flex;
+  }
+
+  .roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Public Navbar Mobile Drawer */
+  .mobile-nav-toggle {
+    display: inline-flex;
+  }
+
+  .public-nav-menu {
+    display: none;
+    position: absolute;
+    top: 72px;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    padding: 1.25rem 1.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .public-nav-menu.open {
+    display: flex;
+  }
+
+  .public-nav-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .public-nav-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .role-pill-btn {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-content {
+    padding: 1.15rem;
+  }
+
+  .app-topbar {
+    padding: 0 1rem;
+  }
+
+  .stats-grid,
+  .stats-grid-3,
+  .features-grid,
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-controls .form-select {
+    flex: 1 1 140px;
+    width: 100%;
+  }
+
+  .user-chip-info {
+    display: none;
+  }
+
+  .hero-section {
+    padding: 2.5rem 0;
+  }
+
+  .section-block {
+    padding: 2.75rem 0;
+  }
+}

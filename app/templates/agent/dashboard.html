@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Dashboard – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconn
+  ect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+
+<body>
+  {% set portal = 'agent' %}
+  {% set active_page = 'dashboard' %}
+  {% set page_title = 'Agent Dashboard' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Agent Ticket Queue</h1>
+            <p>Review assigned tickets, monitor SLA countdowns, and verify Premium AI drafts.</p>
+          </div>
+          <a href="{{ url_for('pending_approvals') }}" class="btn btn-indigo">
+            <i class="fa-solid fa-clipboard-check"></i> Review Pending Approvals ({{ stats.pending_approval if stats is
+            defined else 0 }})
+          </a>
+        </div>
+
+        <!-- Summary Cards -->
+        <section class="stats-grid" aria-label="Agent Summary">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-inbox"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Total Tickets</div>
+              <div class="stat-value">{{ stats.total if stats is defined else 0 }}</div>
+              <div class="stat-sub">Assigned &amp; queue</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fa-solid fa-folder-open"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Open Tickets</div>
+              <div class="stat-value">{{ stats.open if stats is defined else 0 }}</div>
+              <div class="stat-sub">Awaiting agent reply</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="fa-solid fa-fire"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Urgent Tickets</div>
+              <div class="stat-value">{{ stats.urgent if stats is defined else 0 }}</div>
+              <div class="stat-sub">Immediate attention</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon indigo"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="stat-content">
+              <div class="stat-label">Pending Approval</div>
+              <div class="stat-value">{{ stats.pending_approval if stats is defined else 0 }}</div>
+              <div class="stat-sub">Premium AI drafts</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ticket Management Table -->
+        <section class="card" id="tickets-table">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-table-list"></i> Ticket Management</h2>
+            <span class="text-xs text-muted">Sorted by SLA remaining time</span>
+          </div>
+
+          <!-- Search, Filter & SLA Sort Controls -->
+          <div class="filter-bar">
+            <div class="input-group filter-search">
+              <i class="fa-solid fa-magnifying-glass input-icon-left"></i>
+              <input type="search" id="agentTicketSearch" class="form-control has-left-icon"
+                placeholder="Search Ticket ID, customer, or subject...">
+            </div>
+
+            <div class="filter-controls">
+              <select id="agentCategoryFilter" class="form-select" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Billing">Billing</option>
+                <option value="Technical">Technical</option>
+                <option value="Account">Account</option>
+                <option value="General">General</option>
+              </select>
+
+              <select id="agentPriorityFilter" class="form-select" aria-label="Filter by priority">
+                <option value="all">All Priorities</option>
+                <option value="Urgent">Urgent</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+              </select>
+
+              <select id="agentStatusFilter" class="form-select" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+
+              <select id="agentSlaSort" class="form-select" aria-label="Sort by SLA remaining time">
+                <option value="asc">SLA: Shortest Remaining</option>
+                <option value="desc">SLA: Longest Remaining</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="agentTicketsTable">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Customer</th>
+                  <th>Subject</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>SLA Remaining</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in tickets %}
+                <tr data-search="{{ (t.id ~ ' ' ~ t.customer_name ~ ' ' ~ t.subject) | lower }}"
+                  data-category="{{ t.category }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}"
+                  data-sla-minutes="{{ t.sla_minutes }}">
+                  <td>
+                    <a href="{{ url_for('agent_ticket_details', ticket_id=t.id) }}" class="ticket-id-link">#{{ t.ticket_number }}</a>
+                    {% if t.is_duplicate %}
+                      <span class="badge badge-amber" style="font-size: 0.65rem;" title="Duplicate of #{{ t.duplicate_of_ticket_number }}"><i class="fa-solid fa-copy"></i> Duplicate</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="fw-600">{{ t.customer_name }}</div>
+                    {% if t.is_premium %}
+                    <span class="badge badge-premium"><i class="fa-solid fa-crown"></i> Premium</span>
+                    {% else %}
+                    <span class="text-xs text-muted">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td class="fw-600">{{ t.subject }}</td>
+                  <td><span class="badge badge-slate">{{ t.category }}</span></td>
+                  <td>
+                    {% if t.priority == 'Urgent' %}
+                    <span class="badge badge-red">Urgent</span>
+                    {% elif t.priority == 'High' %}
+                    <span class="badge badge-amber">High</span>
+                    {% else %}
+                    <span class="badge badge-blue">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.status in ['Pending Approval'] %}
+                    <span class="badge badge-indigo">Pending Approval</span>
+                    {% elif t.status == 'Resolved' %}
+                    <span class="badge badge-green">Resolved</span>
+                    {% elif t.status == 'In Progress' %}
+                    <span class="badge badge-amber">In Progress</span>
+                    {% else %}
+                    <span class="badge badge-blue">Open</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.sla_state in ['overdue', 'critical'] %}
+                    <span class="sla-pill critical" title="{{ t.sla_elapsed_percentage }}% elapsed"><i class="fa-solid fa-triangle-exclamation"></i> {{ t.sla_display }}</span>
+                    {% elif t.sla_state == 'warning' %}
+                    <span class="sla-pill warning" title="{{ t.sla_elapsed_percentage }}% elapsed (80%+ warning)"><i class="fa-regular fa-clock"></i> {{ t.sla_display }}</span>
+                    {% else %}
+                    <span class="sla-pill ok" title="{{ t.sla_elapsed_percentage }}% elapsed"><i class="fa-solid fa-check"></i> {{ t.sla_display }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="flex-wrap" style="flex-wrap: nowrap;">
+                      <a href="{{ url_for('agent_ticket_details', ticket_id=t.id) }}"
+                        class="btn btn-primary btn-sm">Inspect</a>
+                      <a href="{{ url_for('reply_ticket', ticket_id=t.id) }}" class="btn btn-outline btn-sm">Reply</a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if tickets|length == 0 %}
+          <div class="empty-state" style="padding: 3rem 1rem;">
+            <i class="fa-solid fa-inbox"
+              style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 0.75rem;"></i>
+            <p class="text-muted fw-600">No tickets currently in your queue.</p>
+          </div>
+          {% endif %}
+
+          <div class="empty-state" id="agentNoFilterResults" style="display: none;">
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <p>No tickets match the selected filters.</p>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
+</body>
+
+</html>

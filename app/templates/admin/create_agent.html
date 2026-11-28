@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create New Agent – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'admin' %}
+  {% set active_page = 'create_agent' %}
+  {% set page_title = 'Create Agent' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Create New Support Agent</h1>
+            <p>Provision an internal agent account. Only Administrators can add new agents.</p>
+          </div>
+          <a href="{{ url_for('manage_agents') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back to Agents
+          </a>
+        </div>
+
+        <section class="card create-agent-container">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-user-plus"></i> Agent Account Details</h2>
+          </div>
+          <div class="card-body">
+            <!-- Backend Note: Connect POST action to Flask /admin/agents/create -->
+            <form id="createAgentForm" action="{{ url_for('create_agent') }}" method="POST" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="agentName" class="form-label">Full Name <span class="required">*</span></label>
+                  <input type="text" id="agentName" name="full_name" class="form-control" placeholder="Rohit Verma" minlength="2" required>
+                  <div class="form-error" id="agentNameError">Please enter the agent's full name.</div>
+                </div>
+
+                <div class="form-group">
+                  <label for="agentEmail" class="form-label">Work Email <span class="required">*</span></label>
+                  <input type="email" id="agentEmail" name="email" class="form-control" placeholder="rohit.verma@supportdesk.ai" required>
+                  <div class="form-error" id="agentEmailError">Please enter a valid email address.</div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="agentDept" class="form-label">Department / Specialty <span class="required">*</span></label>
+                  <select id="agentDept" name="department" class="form-select" required>
+                    <option value="">-- Select Specialty --</option>
+                    <option value="All Categories">All Categories</option>
+                    <option value="Technical">Technical</option>
+                    <option value="Billing">Billing</option>
+                    <option value="Account">Account</option>
+                    <option value="General">General</option>
+                  </select>
+                  <div class="form-error" id="agentDeptError">Please select a department.</div>
+                </div>
+
+                <div class="form-group">
+                  <label for="agentTempPassword" class="form-label">Temporary Password <span class="required">*</span></label>
+                  <div class="input-group">
+                    <input type="password" id="agentTempPassword" name="password" class="form-control" placeholder="Minimum 8 characters" minlength="8" required>
+                    <button type="button" class="input-toggle-btn" data-toggle-password="agentTempPassword" aria-label="Toggle password visibility">
+                      <i class="fa-regular fa-eye"></i>
+                    </button>
+                  </div>
+                  <div class="form-error" id="agentTempPasswordError">Password must be at least 8 characters.</div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="text-sm" style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                  <input type="checkbox" name="is_active" value="1" checked>
+                  <span>Activate agent account immediately upon creation</span>
+                </label>
+              </div>
+
+              <div class="alert alert-info">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span class="text-sm">Password hashing, agent role assignment, and permission checks must be handled by the Flask backend.</span>
+              </div>
+
+              <div class="flex-wrap" style="justify-content: flex-end;">
+                <a href="{{ url_for('manage_agents') }}" class="btn btn-outline">Cancel</a>
+                <button type="submit" id="createAgentSubmitBtn" class="btn btn-primary">
+                  <i class="fa-solid fa-user-plus"></i> Create Agent
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

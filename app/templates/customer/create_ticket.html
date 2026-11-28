@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Support Ticket – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'customer' %}
+  {% set active_page = 'create_ticket' %}
+  {% set page_title = 'Create Ticket' %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        <div class="page-header">
+          <div>
+            <h1>Create a Support Ticket</h1>
+            <p>Describe your issue clearly so our system and support team can assist you quickly.</p>
+          </div>
+          <a href="{{ url_for('my_tickets') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back to My Tickets
+          </a>
+        </div>
+
+        <div class="create-ticket-grid">
+          <!-- Ticket Submission Form -->
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-pen-to-square"></i> Ticket Details</h2>
+            </div>
+            <div class="card-body">
+              <!-- Backend Note: Connect POST action to Flask create ticket endpoint -->
+              <form id="createTicketForm" action="{{ url_for('create_ticket') }}" method="POST" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                  <label for="ticketSubject" class="form-label">Subject <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="ticketSubject"
+                    name="subject"
+                    class="form-control"
+                    placeholder="e.g., Unable to download latest billing invoice"
+                    minlength="5"
+                    maxlength="140"
+                    required
+                  >
+                  <div class="form-error" id="ticketSubjectError">Please enter a subject of at least 5 characters.</div>
+                </div>
+
+                <div class="form-group">
+                  <label for="ticketCategory" class="form-label">Category <span class="required">*</span></label>
+                  <select id="ticketCategory" name="category" class="form-select" required>
+                    <option value="">-- Select a Category --</option>
+                    <option value="Billing">Billing</option>
+                    <option value="Technical">Technical</option>
+                    <option value="Account">Account</option>
+                    <option value="General">General</option>
+                  </select>
+                  <div class="form-error" id="ticketCategoryError">Please choose a ticket category.</div>
+                </div>
+
+                <div class="form-group">
+                  <div class="flex-between mb-1">
+                    <label for="ticketDescription" class="form-label" style="margin-bottom: 0;">Description <span class="required">*</span></label>
+                    <span class="text-xs text-muted" id="descriptionCharCount">0 / 2000</span>
+                  </div>
+                  <textarea
+                    id="ticketDescription"
+                    name="description"
+                    class="form-control"
+                    style="min-height: 170px;"
+                    placeholder="Please include any error messages, steps to reproduce, or order/invoice details..."
+                    minlength="15"
+                    maxlength="2000"
+                    required
+                  ></textarea>
+                  <div class="form-error" id="ticketDescriptionError">Please provide a description of at least 15 characters.</div>
+                </div>
+
+                <div class="alert alert-info">
+                  <i class="fa-solid fa-lightbulb"></i>
+                  <span class="text-sm">
+                    Once submitted, the Flask backend retrieves matching knowledge-base articles and assigns priority and SLA deadlines.
+                  </span>
+                </div>
+
+                <div class="flex-wrap" style="justify-content: flex-end;">
+                  <a href="{{ url_for('customer_dashboard') }}" class="btn btn-outline">Cancel</a>
+                  <button type="submit" id="submitTicketBtn" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Ticket
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- Helpful Guidance Sidebar -->
+          <aside class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-circle-info"></i> What Happens Next?</h2>
+            </div>
+            <div class="card-body">
+              {% set is_premium = current_user.is_premium if current_user is defined else false %}
+              {% if is_premium %}
+                <div class="alert alert-indigo">
+                  <i class="fa-solid fa-crown"></i>
+                  <div class="text-sm">
+                    <strong>Premium Review Guarantee:</strong> AI-generated suggestions are sent directly to a support agent for approval before appearing on your ticket.
+                  </div>
+                </div>
+              {% else %}
+                <div class="alert alert-info">
+                  <i class="fa-solid fa-robot"></i>
+                  <div class="text-sm">
+                    <strong>Instant AI Check:</strong> If our retrieval score is &ge; 0.35, you'll see a suggested answer right away. Otherwise, your ticket routes directly to a human agent.
+                  </div>
+                </div>
+              {% endif %}
+
+              <h3 style="font-size: 0.95rem; margin-top: 1rem;">Category Guide</h3>
+              <div class="category-cards-hint">
+                <div class="category-mini-item">
+                  <strong>Billing</strong>
+                  Invoices, charges, upgrades, refunds
+                </div>
+                <div class="category-mini-item">
+                  <strong>Technical</strong>
+                  App crashes, bugs, API &amp; sync issues
+                </div>
+                <div class="category-mini-item">
+                  <strong>Account</strong>
+                  Access, passwords, profile updates
+                </div>
+                <div class="category-mini-item">
+                  <strong>General</strong>
+                  Product questions &amp; feedback
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+</body>
+</html>

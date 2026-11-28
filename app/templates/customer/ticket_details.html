@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket #{{ ticket.id }} – SupportDesk AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set portal = 'customer' %}
+  {% set active_page = 'ticket_details' %}
+  {% set page_title = 'Ticket #' ~ ticket.id %}
+
+  <div class="app-shell">
+    {% include 'components/sidebar.html' %}
+
+    <div class="app-main">
+      {% include 'components/navbar.html' %}
+
+      <main class="app-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }}" style="margin-bottom: 1.25rem;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="page-header">
+          <div>
+            <div class="flex-wrap mb-1" style="align-items: center;">
+              <a href="{{ url_for('my_tickets') }}" class="text-sm fw-600"><i class="fa-solid fa-arrow-left"></i> Back to My Tickets</a>
+              <span class="text-muted">&bull;</span>
+              <span class="ticket-id-link">#{{ ticket.ticket_number }}</span>
+              {% if ticket.is_duplicate %}
+                <span class="badge badge-amber"><i class="fa-solid fa-copy"></i> Linked Duplicate</span>
+              {% endif %}
+            </div>
+            <h1>{{ ticket.subject }}</h1>
+          </div>
+
+          {% if ticket.status != 'Closed' %}
+          <!-- Backend Note: Connect Close Ticket action to Flask POST route -->
+          <button type="button" class="btn btn-outline-danger" id="openCloseTicketModalBtn">
+            <i class="fa-solid fa-circle-xmark"></i> Close Ticket
+          </button>
+          {% else %}
+          <span class="badge badge-green"><i class="fa-solid fa-lock"></i> Ticket Closed</span>
+          {% endif %}
+        </div>
+
+        <div class="ticket-detail-grid">
+          <!-- Main Conversation & AI Suggestion Column -->
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- Ticket Description & AI Rules Block -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-regular fa-message"></i> Ticket Conversation</h2>
+                <span class="badge {{ 'badge-green' if ticket.status in ['Resolved', 'Closed'] else ('badge-indigo' if ticket.status == 'Pending Approval' else 'badge-blue') }}">
+                  {{ ticket.status }}
+                </span>
+              </div>
+
+              <div class="card-body">
+                {% if ticket.is_duplicate and ticket.duplicate_of %}
+                <div class="alert alert-warning" style="margin-bottom: 1.25rem; border-left: 4px solid #f59e0b; display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <i class="fa-solid fa-copy" style="font-size: 1.2rem; color: #d97706; margin-top: 0.15rem;"></i>
+                  <div>
+                    <strong style="color: #92400e;">Linked Request Notice:</strong>
+                    <p style="margin: 0.25rem 0 0; color: #78350f;">
+                      This ticket has been identified as a duplicate of your recent request
+                      <a href="{{ url_for('customer_ticket_details', ticket_id=ticket.duplicate_of.id) }}" class="fw-600" style="text-decoration: underline; color: #b45309;">#{{ ticket.duplicate_of.ticket_number }}</a>
+                      submitted within the last 24 hours. Both requests are linked for faster resolution.
+                    </p>
+                  </div>
+                </div>
+                {% endif %}
+                {% if ticket.duplicates.count() > 0 %}
+                <div class="alert alert-info" style="margin-bottom: 1.25rem; border-left: 4px solid #3b82f6; display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <i class="fa-solid fa-link" style="font-size: 1.2rem; color: #2563eb; margin-top: 0.15rem;"></i>
+                  <div>
+                    <strong style="color: #1e40af;">Linked Submissions:</strong>
+                    <p style="margin: 0.25rem 0 0; color: #1e3a8a;">
+                      You submitted the following related requests linked to this ticket:
+                      {% for dup in ticket.duplicates %}
+                        <a href="{{ url_for('customer_ticket_details', ticket_id=dup.id) }}" class="fw-600" style="text-decoration: underline; margin-right: 0.5rem; color: #1d4ed8;">#{{ dup.ticket_number }}</a>
+                      {% endfor %}
+                    </p>
+                  </div>
+                </div>
+                {% endif %}
+
+                <div class="conversation-thread">
+                  <!-- Initial Ticket Description -->
+                  <div class="message-bubble customer-msg">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        <i class="fa-solid fa-user-circle" style="color: var(--primary);"></i>
+                        {{ ticket.customer_name }} (You)
+                      </span>
+                      <span class="message-time">{{ ticket.created_at }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ ticket.description }}</p>
+                  </div>
+
+                  <!-- Subsequent Replies -->
+                  {% for msg in ticket.messages if not msg.is_internal %}
+                  <div class="message-bubble {{ 'agent-msg' if msg.sender_role == 'agent' else ('ai-msg' if msg.sender_role == 'ai' else 'customer-msg') }}">
+                    <div class="message-meta">
+                      <span class="message-author">
+                        {% if msg.sender_role == 'agent' %}
+                          <i class="fa-solid fa-headset" style="color: var(--success);"></i>
+                          {{ msg.sender_name }} <span class="badge badge-green">Support Agent</span>
+                        {% elif msg.sender_role == 'ai' %}
+                          <i class="fa-solid fa-robot" style="color: var(--indigo);"></i>
+                          SupportDesk AI <span class="badge badge-indigo">Verified Answer</span>
+                        {% else %}
+                          <i class="fa-solid fa-user-circle" style="color: var(--primary);"></i>
+                          {{ msg.sender_name }}
+                        {% endif %}
+                      </span>
+                      <span class="message-time">{{ msg.timestamp }}</span>
+                    </div>
+                    <p style="margin: 0;">{{ msg.body }}</p>
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <!-- =========================================================
+                     FUNCTIONAL RULE: NORMAL vs PREMIUM AI DISPLAY LOGIC
+                     Enforced server-side by Flask; UI renders permitted state.
+                     ========================================================= -->
+                {% if ticket.is_premium %}
+                  <!-- PREMIUM CUSTOMER: NEVER display unapproved AI suggested reply -->
+                  {% if not ticket.ai_approved %}
+                  <div class="ai-suggestion-box premium-pending">
+                    <div class="flex-between mb-1">
+                      <span class="fw-700" style="color: #3730a3;">
+                        <i class="fa-solid fa-crown"></i> Premium Support Review in Progress
+                      </span>
+                      <span class="badge badge-indigo">Agent Verification Required</span>
+                    </div>
+                    <p class="text-sm mb-0" style="color: #312e81;">
+                      For Premium accounts, automated suggestions are never shown before human review. A dedicated support agent is verifying the best response and will reply here shortly.
+                    </p>
+                  </div>
+                  {% endif %}
+                {% else %}
+                  <!-- NORMAL CUSTOMER: Show AI reply ONLY if similarity_score >= 0.35 -->
+                  {% if ticket.similarity_score is defined and ticket.similarity_score >= 0.35 and ticket.ai_suggested_reply %}
+                  <div class="ai-suggestion-box">
+                    <div class="flex-between mb-1">
+                      <span class="fw-700" style="color: #3730a3;">
+                        <i class="fa-solid fa-robot"></i> AI Suggested Answer
+                      </span>
+                      <span class="badge badge-green">Confidence Score: {{ '%.2f' | format(ticket.similarity_score) }} (&ge; 0.35)</span>
+                    </div>
+                    <p class="mb-2">{{ ticket.ai_suggested_reply }}</p>
+                    <div class="flex-between flex-wrap text-xs text-muted">
+                      <span>Source: Knowledge Base ({{ ticket.kb_article_id | default('General') }})</span>
+                      <div class="flex-wrap">
+                        <button type="button" class="btn btn-success btn-sm" id="markHelpfulBtn">
+                          <i class="fa-solid fa-check"></i> Helpful
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" id="requestHumanBtn">
+                          <i class="fa-solid fa-headset"></i> Need Human Agent
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {% else %}
+                  <!-- EXACT MESSAGE REQUIRED WHEN SCORE < 0.35 -->
+                  <div class="ai-suggestion-box no-answer">
+                    <div class="flex-between mb-1">
+                      <span class="fw-700" style="color: #92400e;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> No confident answer
+                      </span>
+                      <span class="badge badge-amber">Routed to Human Agent</span>
+                    </div>
+                    <p class="text-sm mb-0" style="color: #78350f;">
+                      Our knowledge-base confidence score was below the 0.35 threshold, so this ticket has been automatically routed to a human support agent for direct assistance.
+                    </p>
+                  </div>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </section>
+
+            <!-- Customer Reply Box -->
+            {% if ticket.status != 'Closed' %}
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-reply"></i> Add a Reply</h2>
+              </div>
+              <div class="card-body">
+                <!-- Backend Note: Connect POST to Flask customer reply endpoint -->
+                <form id="customerReplyForm" action="{{ url_for('customer_ticket_details', ticket_id=ticket.id) }}" method="POST" novalidate>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="form-group">
+                    <label for="customerReplyText" class="form-label">Your Message <span class="required">*</span></label>
+                    <textarea id="customerReplyText" name="reply_body" class="form-control" placeholder="Write a follow-up message to the support team..." required minlength="3"></textarea>
+                    <div class="form-error" id="customerReplyError">Please enter a reply before sending.</div>
+                  </div>
+                  <div class="flex-between">
+                    <span class="text-xs text-muted">Agents are notified immediately upon submission.</span>
+                    <button type="submit" class="btn btn-primary">
+                      <i class="fa-solid fa-paper-plane"></i> Send Reply
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </section>
+            {% endif %}
+          </div>
+
+          <!-- Right Metadata Sidebar -->
+          <aside class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-circle-info"></i> Ticket Information</h2>
+            </div>
+            <div class="card-body">
+              <div class="meta-list">
+                <div class="meta-row">
+                  <span class="meta-label">Ticket ID</span>
+                  <span class="meta-value">#{{ ticket.id }}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Status</span>
+                  <span class="meta-value" id="ticketStatusBadge">
+                    <span class="badge {{ 'badge-green' if ticket.status in ['Resolved', 'Closed'] else ('badge-indigo' if ticket.status == 'Pending Approval' else 'badge-blue') }}">
+                      {{ ticket.status }}
+                    </span>
+                  </span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Category</span>
+                  <span class="meta-value">{{ ticket.category }}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Priority</span>
+                  <span class="meta-value">{{ ticket.priority }}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Customer Tier</span>
+                  <span class="meta-value">
+                    {% if ticket.is_premium %}
+                      <span class="badge badge-premium">Premium</span>
+                    {% else %}
+                      <span class="badge badge-blue">Normal</span>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Created</span>
+                  <span class="meta-value">{{ ticket.created_at }}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Assigned Agent</span>
+                  <span class="meta-value">{{ ticket.assigned_agent | default('Support Queue') }}</span>
+                </div>
+              </div>
+
+
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {% include 'components/footer.html' %}
+    </div>
+  </div>
+
+  <!-- Close Ticket Confirmation Modal -->
+  <div class="modal-overlay" id="closeTicketModal" role="dialog" aria-modal="true" aria-labelledby="closeModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="closeModalTitle">Close Ticket #{{ ticket.id }}?</h3>
+        <button type="button" class="modal-close" data-close-modal="closeTicketModal" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted mb-0">
+          Are you sure you want to mark this ticket as closed? Once closed, new replies will be disabled.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="closeTicketModal">Cancel</button>
+        <!-- Backend Note: Wire POST form to Flask close_ticket endpoint -->
+        <form id="closeTicketForm" action="{{ url_for('customer_ticket_details', ticket_id=ticket.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="close_ticket">
+          <button type="submit" class="btn btn-danger">Confirm Close</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ticket.js') }}"></script>
+</body>
+</html>
