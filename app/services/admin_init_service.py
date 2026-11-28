@@ -106,6 +106,12 @@ def init_demo_users() -> dict:
             db.session.add(new_user)
             results["created"].append(u_data["email"])
 
+    # Also ensure Admin account is set with standard testing password if present
+    admin_user = User.query.filter_by(role=User.ROLE_ADMIN).first()
+    if admin_user:
+        admin_user.set_password("Admin@123")
+        results["existing"].append("admin@supportdesk.ai")
+
     db.session.commit()
     logger.info("Demo accounts initialized: %s", results)
     return results
