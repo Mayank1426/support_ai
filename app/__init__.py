@@ -172,6 +172,11 @@ def register_commands(app: Flask):
         else:
             click.echo("Admin account already exists.")
 
+        click.echo("Initializing Agent, Premium Customer, and Normal Customer accounts...")
+        from app.services.admin_init_service import init_demo_users
+        user_res = init_demo_users()
+        click.echo(f"Accounts: {len(user_res['created'])} created, {len(user_res['existing'])} updated.")
+
         click.echo("Ingesting Knowledge-Base seed articles...")
         kb_results = ingest_seed_articles()
         click.echo(
@@ -203,3 +208,11 @@ def register_commands(app: Flask):
             click.echo("First Admin account created successfully.")
         else:
             click.echo("Admin account already exists.")
+
+    @app.cli.command("seed-users")
+    def seed_users_command():
+        """Creates or resets Agent, Premium Customer, and Normal Customer testing accounts."""
+        from app.services.admin_init_service import init_demo_users
+        click.echo("Initializing Agent, Premium Customer, and Normal Customer accounts...")
+        user_res = init_demo_users()
+        click.echo(f"Accounts: {len(user_res['created'])} created, {len(user_res['existing'])} updated.")

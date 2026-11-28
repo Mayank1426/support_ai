@@ -46,3 +46,66 @@ def init_first_admin() -> bool:
 
     logger.info("First Administrator successfully initialized with email: %s", admin_email)
     return True
+
+
+def init_demo_users() -> dict:
+    """
+    Initializes default accounts for Agent, Premium Customer, and Normal Customer
+    if they do not already exist, or updates credentials if they exist.
+    """
+    results = {"created": [], "existing": []}
+
+    users_to_seed = [
+        {
+            "full_name": "Support Agent",
+            "email": "agent@supportdesk.ai",
+            "password": "Agent@123",
+            "role": User.ROLE_AGENT,
+            "customer_tier": User.TIER_NORMAL,
+            "department": "Technical",
+        },
+        {
+            "full_name": "Premium Customer",
+            "email": "premium@supportdesk.ai",
+            "password": "Premium@123",
+            "role": User.ROLE_CUSTOMER,
+            "customer_tier": User.TIER_PREMIUM,
+            "department": None,
+        },
+        {
+            "full_name": "Normal Customer",
+            "email": "normal@supportdesk.ai",
+            "password": "Normal@123",
+            "role": User.ROLE_CUSTOMER,
+            "customer_tier": User.TIER_NORMAL,
+            "department": None,
+        },
+    ]
+
+    for u_data in users_to_seed:
+        existing = User.query.filter_by(email=u_data["email"]).first()
+        if existing:
+            existing.full_name = u_data["full_name"]
+            existing.set_password(u_data["password"])
+            existing.role = u_data["role"]
+            existing.customer_tier = u_data["customer_tier"]
+            if u_data["department"]:
+                existing.department = u_data["department"]
+            existing.is_active = True
+            results["existing"].append(u_data["email"])
+        else:
+            new_user = User(
+                full_name=u_data["full_name"],
+                email=u_data["email"],
+                role=u_data["role"],
+                customer_tier=u_data["customer_tier"],
+                department=u_data["department"],
+                is_active=True,
+            )
+            new_user.set_password(u_data["password"])
+            db.session.add(new_user)
+            results["created"].append(u_data["email"])
+
+    db.session.commit()
+    logger.info("Demo accounts initialized: %s", results)
+    return results
